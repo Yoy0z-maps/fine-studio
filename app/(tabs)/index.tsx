@@ -40,6 +40,10 @@ type Info = Omit<TunerReading, "targetHz">;
 const HOP = 1024;
 const MAX_CENTS_UI = 50;
 const UI_INTERVAL = 50;
+// A stream that failed to start or stopped on its own is retried after this long, doubling with
+// each failure in a row up to RETRY_MAX_MS.
+const RETRY_MS = 1000;
+const RETRY_MAX_MS = 5000;
 
 // The needle sweeps +-45 degrees for +-50 cents, magnified around the center: the last few
 // cents are what tuning is about, and on a linear scale 1 cent is under a degree.
@@ -163,6 +167,9 @@ export default function TunerScreen() {
   const engineRef = useRef<TunerEngine | null>(null);
   if (engineRef.current == null) engineRef.current = new TunerEngine(instrument, mode);
   const rangeRef = useRef(instrument.stringRange);
+  const windowSizeRef = useRef(instrument.windowSize);
+  // Set while the tuner screen is focused: restarts a running stream with the current options.
+  const restartStreamRef = useRef<(() => void) | null>(null);
 
   // ===== Performance refs =====
   const lastUiUpdateRef = useRef(0);
@@ -191,13 +198,17 @@ export default function TunerScreen() {
   }, [setNeedle]);
 
   // Instrument or mode changed: retarget detection. The range switches in place; a different
-  // analysis window restarts the stream (the focus effect below depends on it).
+  // analysis window restarts the running stream.
   useEffect(() => {
     engineRef.current!.configure(instrument, mode);
     setPinnedString(null);
     const range = mode === "strings" ? instrument.stringRange : instrument.chromaticRange;
     rangeRef.current = range;
     ExpoPcmStream.setFrequencyRange(range.minFrequency, range.maxFrequency);
+    if (instrument.windowSize !== windowSizeRef.current) {
+      windowSizeRef.current = instrument.windowSize;
+      restartStreamRef.current?.();
+    }
     resetDisplay();
   }, [instrument, mode, resetDisplay]);
 
@@ -212,7 +223,6 @@ export default function TunerScreen() {
     }
   }, [info.locked]);
 
-  const windowSize = instrument.windowSize;
   useFocusEffect(
     useCallback(() => {
       // Android에서 권한이 없으면 시작하지 않음 (iOS는 시작 시 네이티브가 직접 요청)
@@ -238,35 +248,77 @@ export default function TunerScreen() {
         maybeUpdateUi(now);
       };
 
-      const pitchSub = ExpoPcmStream.addListener("onPitch", processPitch);
-      const errorSub = ExpoPcmStream.addListener("onPitchStreamError", (error) => {
-        console.warn("Tuner audio stopped:", error.message);
-      });
-
+      // running: the stream was started and stop() hasn't released it. A start that fails, or a
+      // stream that stops on its own (e.g. it couldn't come back after an interruption), stays
+      // running and is retried for as long as the tuner is on screen; stop() still has to release
+      // what the native side holds on to (the iOS audio session, Android's recorder).
       let running = false;
-      const start = () => {
-        if (running) return;
-        running = true;
+      let startId = 0; // the latest start(), so an earlier one's late result is ignored
+      let failures = 0;
+      let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const launch = () => {
+        const id = ++startId;
         ExpoPcmStream.start({
-          windowSize,
+          windowSize: windowSizeRef.current,
           hopSize: HOP,
           silenceThreshold: SILENCE_THRESHOLD,
           ...rangeRef.current,
-        }).catch((error) => {
-          running = false;
-          if (error?.code === "ERR_MIC_PERMISSION") {
-            checkPermission(); // shows the permission screen once it reports "blocked"
-          } else {
-            console.warn("Failed to start the tuner:", error);
+        }).then(
+          () => {
+            if (id === startId) failures = 0;
+          },
+          (error) => {
+            if (id !== startId || !running) return;
+            if (error?.code === "ERR_MIC_PERMISSION") {
+              running = false;
+              checkPermission(); // shows the permission screen once it reports "blocked"
+            } else {
+              console.warn("Failed to start the tuner:", error);
+              retryLater();
+            }
           }
-        });
+        );
+      };
+      const start = () => {
+        if (running) return;
+        running = true;
+        launch();
+      };
+      const retryLater = () => {
+        if (retryTimer != null) return;
+        const delay = Math.min(RETRY_MAX_MS, RETRY_MS * 2 ** failures);
+        failures += 1;
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          if (running) launch();
+        }, delay);
       };
       const stop = () => {
+        if (retryTimer != null) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
         if (!running) return;
         running = false;
+        startId += 1;
         ExpoPcmStream.stop().catch(() => {});
         engineRef.current!.reset();
         resetDisplay();
+      };
+
+      const pitchSub = ExpoPcmStream.addListener("onPitch", processPitch);
+      const errorSub = ExpoPcmStream.addListener("onPitchStreamError", (error) => {
+        if (!running) return;
+        console.warn("Tuner audio stopped:", error.message);
+        engineRef.current!.reset();
+        resetDisplay();
+        retryLater();
+      });
+      // Straight into a new start(), without a stop() first: on iOS that would hand the audio
+      // session back in between, letting other apps' audio resume for a moment.
+      restartStreamRef.current = () => {
+        if (running) launch();
       };
 
       if (AppState.currentState !== "background") {
@@ -280,12 +332,13 @@ export default function TunerScreen() {
       });
 
       return () => {
+        restartStreamRef.current = null;
         appStateSub.remove();
         pitchSub.remove();
         errorSub.remove();
         stop();
       };
-    }, [needsPermission, settingsLoaded, windowSize, checkPermission, setNeedle, resetDisplay]),
+    }, [needsPermission, settingsLoaded, checkPermission, setNeedle, resetDisplay]),
   );
 
   // Stable, so the (memoized) instrument wheel doesn't re-render with every pitch reading.
