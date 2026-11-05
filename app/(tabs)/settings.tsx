@@ -3,6 +3,7 @@ import { ThemeName, themes } from "@/constants/themes";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColors, useTheme } from "@/contexts/ThemeContext";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
+import { openFeedbackPage, openStoreReviewPage } from "@/services/appReview";
 import { languageRepo } from "@/utils/language";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
@@ -52,6 +53,13 @@ export default function SettingsScreen() {
 
   const handleOpenPrivacy = () => {
     Linking.openURL(PRIVACY_URL);
+  };
+
+  // A page that can't be opened gets an alert, rather than a button that does nothing.
+  const openSupportPage = (open: () => Promise<void>) => {
+    open().catch(() => {
+      Alert.alert(t("settings.openPageFailed"), t("settings.openPageFailedMessage"));
+    });
   };
 
   const handleSignOut = () => {
@@ -224,18 +232,54 @@ export default function SettingsScreen() {
           </View>
         </View>
 
+        {/* Support Section */}
+        <View style={styles.section}>
+          <AppText style={[styles.sectionTitle, { color: colors.text }]}>
+            {t("settings.support")}
+          </AppText>
+
+          <View style={[styles.linkList, { backgroundColor: colors.surface }]}>
+            <TouchableOpacity
+              style={[styles.linkItem, styles.linkItemBorder]}
+              onPress={() => openSupportPage(openStoreReviewPage)}
+            >
+              <AppText style={[styles.linkLabel, { color: colors.text }]}>
+                {t("settings.writeReview")}
+              </AppText>
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.linkItem}
+              onPress={() => openSupportPage(openFeedbackPage)}
+            >
+              <AppText style={[styles.linkLabel, { color: colors.text }]}>
+                {t("settings.sendFeedback")}
+              </AppText>
+              <Ionicons
+                name="chevron-forward"
+                size={20}
+                color={colors.textSecondary}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Legal Section */}
         <View style={styles.section}>
           <AppText style={[styles.sectionTitle, { color: colors.text }]}>
             {t("settings.legal")}
           </AppText>
 
-          <View style={[styles.legalList, { backgroundColor: colors.surface }]}>
+          <View style={[styles.linkList, { backgroundColor: colors.surface }]}>
             <TouchableOpacity
-              style={[styles.legalItem, styles.legalItemBorder]}
+              style={[styles.linkItem, styles.linkItemBorder]}
               onPress={handleOpenTerms}
             >
-              <AppText style={[styles.legalLabel, { color: colors.text }]}>
+              <AppText style={[styles.linkLabel, { color: colors.text }]}>
                 {t("settings.termsOfUse")}
               </AppText>
               <Ionicons
@@ -245,10 +289,10 @@ export default function SettingsScreen() {
               />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.legalItem}
+              style={styles.linkItem}
               onPress={handleOpenPrivacy}
             >
-              <AppText style={[styles.legalLabel, { color: colors.text }]}>
+              <AppText style={[styles.linkLabel, { color: colors.text }]}>
                 {t("settings.privacyPolicy")}
               </AppText>
               <Ionicons
@@ -460,22 +504,22 @@ const styles = StyleSheet.create({
   languageLabel: {
     fontSize: 16,
   },
-  legalList: {
+  linkList: {
     borderRadius: 12,
     overflow: "hidden",
   },
-  legalItem: {
+  linkItem: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 14,
     paddingHorizontal: 16,
   },
-  legalItemBorder: {
+  linkItemBorder: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: "#333",
   },
-  legalLabel: {
+  linkLabel: {
     fontSize: 16,
   },
   signOutButton: {

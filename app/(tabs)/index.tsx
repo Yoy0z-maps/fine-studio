@@ -4,6 +4,7 @@ import { useColors } from "@/contexts/ThemeContext";
 import { useMicrophonePermission } from "@/hooks/useMicrophonePermission";
 import { useDeviceScale } from "@/hooks/useDeviceScale";
 import { useTunerSettings } from "@/hooks/useTunerSettings";
+import { maybeRequestStoreReview } from "@/services/appReview";
 import { INSTRUMENTS, InstrumentId } from "@/utils/audio/instruments";
 import {
   LOCK_ENTER_CENTS,
@@ -170,6 +171,9 @@ export default function TunerScreen() {
   const windowSizeRef = useRef(instrument.windowSize);
   // Set while the tuner screen is focused: restarts a running stream with the current options.
   const restartStreamRef = useRef<(() => void) | null>(null);
+  // Strings mode: the strings brought IN TUNE since the tuner came on screen or the instrument
+  // changed. Once that's every string, the tuning is done.
+  const tuningProgressRef = useRef({ tuned: new Set<number>(), total: instrument.strings.length });
 
   // ===== Performance refs =====
   const lastUiUpdateRef = useRef(0);
@@ -201,6 +205,7 @@ export default function TunerScreen() {
   // analysis window restarts the running stream.
   useEffect(() => {
     engineRef.current!.configure(instrument, mode);
+    tuningProgressRef.current = { tuned: new Set(), total: instrument.strings.length };
     setPinnedString(null);
     const range = mode === "strings" ? instrument.stringRange : instrument.chromaticRange;
     rangeRef.current = range;
@@ -230,6 +235,7 @@ export default function TunerScreen() {
       if (needsPermission || !settingsLoaded) {
         return;
       }
+      tuningProgressRef.current.tuned.clear();
 
       const maybeUpdateUi = (now: number) => {
         if (now - lastUiUpdateRef.current < UI_INTERVAL) return;
@@ -242,9 +248,21 @@ export default function TunerScreen() {
         }
       };
 
+      // Every string has been IN TUNE: a finished tuning, the moment a store review may be asked
+      // for. Counted here rather than from the shown info, which still holds the previous
+      // instrument's string for a render after a switch.
+      const noteTunedString = (stringNumber: number) => {
+        const progress = tuningProgressRef.current;
+        if (progress.tuned.has(stringNumber)) return;
+        progress.tuned.add(stringNumber);
+        if (progress.tuned.size === progress.total) void maybeRequestStoreReview();
+      };
+
       const processPitch = (event: PitchEvent) => {
         const now = Date.now();
-        pendingInfoRef.current = engineRef.current!.process(event, now);
+        const reading = engineRef.current!.process(event, now);
+        pendingInfoRef.current = reading;
+        if (reading.locked && reading.stringNumber != null) noteTunedString(reading.stringNumber);
         maybeUpdateUi(now);
       };
 
