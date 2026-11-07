@@ -34,6 +34,15 @@ export const LOCK_ENTER_CENTS = 3;
 const LOCK_MS = 400;
 /** ...and it stays IN TUNE until the pitch strays further than this. */
 export const LOCK_EXIT_CENTS = 6;
+/** A hop this much louder than the one before is a new pluck (expo-pcm-stream uses the same). */
+const ONSET_RATIO = 1.6;
+/**
+ * After a pluck nothing is folded for this long: the readings move to the new string once the
+ * analysis window (up to 170 ms for a bass) has filled with it and two readings agree.
+ */
+const ONSET_GRACE_MS = 300;
+/** Strings mode: a reading this close to an octave off the held note is that note (see foldOctave). */
+const OCTAVE_CENTS = 35;
 
 export class TunerEngine {
   private instrument: Instrument;
@@ -45,6 +54,8 @@ export class TunerEngine {
   private lockSince: number | null = null;
   private locked = false;
   private silentSince: number | null = null;
+  private lastRms = 0;
+  private lastOnset = -Infinity;
   private reading: TunerReading = { locked: false };
 
   constructor(instrument: Instrument, mode: TunerMode) {
@@ -80,11 +91,16 @@ export class TunerEngine {
     this.target = null;
     this.clearLock();
     this.silentSince = null;
+    this.lastRms = 0;
+    this.lastOnset = -Infinity;
     this.reading = { locked: false };
   }
 
   /** Feeds one pitch event (`now` in ms) and returns the reading to show. */
   process(sample: PitchSample, now: number): TunerReading {
+    if (sample.rms > ONSET_RATIO * this.lastRms) this.lastOnset = now;
+    this.lastRms = sample.rms;
+
     if (sample.rms < SILENCE_THRESHOLD) {
       if (this.silentSince == null) this.silentSince = now;
       if (now - this.silentSince >= FADE_OUT_MS) {
@@ -102,7 +118,16 @@ export class TunerEngine {
     this.silentSince = null;
 
     const confident = sample.frequency != null && sample.clarity >= this.instrument.minClarity;
-    const hz = this.tracker.update(sample.frequency, confident);
+    let frequency = sample.frequency;
+    if (
+      frequency != null &&
+      confident &&
+      this.mode === "strings" &&
+      now - this.lastOnset >= ONSET_GRACE_MS
+    ) {
+      frequency = this.foldOctave(frequency);
+    }
+    const hz = this.tracker.update(frequency, confident);
     if (hz == null) return this.reading;
 
     let reading: TunerReading;
@@ -138,6 +163,22 @@ export class TunerEngine {
     reading.locked = this.locked;
     this.reading = reading;
     return reading;
+  }
+
+  /**
+   * Strings mode: `freq` brought back to the held note if it is that note read an octave off. A
+   * string's partials fade at different rates and the strings tuned before it keep ringing, so a
+   * sustained note can read like that - a G with the D string still sounding reads as the G an
+   * octave down, 200 cents under the A string. No instrument here has open strings an octave
+   * apart, so a reading there is never another string. (Guitar strings do sit a twelfth and two
+   * octaves apart, low E-B, A-high E and low E-high E, so those jumps are left to the detector.)
+   */
+  private foldOctave(freq: number): number {
+    const held = this.tracker.current;
+    if (held == null) return freq;
+    if (Math.abs(centsBetween(freq, held * 2)) <= OCTAVE_CENTS) return freq / 2;
+    if (Math.abs(centsBetween(freq, held / 2)) <= OCTAVE_CENTS) return freq * 2;
+    return freq;
   }
 
   private pickString(hz: number): InstrumentString {

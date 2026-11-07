@@ -71,6 +71,11 @@ export class PitchTracker {
     return this.smoothedFreq;
   }
 
+  /** The held (smoothed) frequency, or null when nothing is shown. */
+  get current(): number | null {
+    return this.smoothedFreq;
+  }
+
   reset(): void {
     this.smoothedFreq = null;
     this.pendingFreq = null;
