@@ -48,3 +48,5 @@ app-example
 # Environment variables
 .env
 .env.local
+
+/release
