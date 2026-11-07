@@ -1,12 +1,14 @@
 import AppText from "@/components/AppText";
+import LanguageSheet, { LanguageName } from "@/components/LanguageSheet";
 import { ThemeName, themes } from "@/constants/themes";
 import { useAuth } from "@/contexts/AuthContext";
 import { useColors, useTheme } from "@/contexts/ThemeContext";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { openFeedbackPage, openStoreReviewPage } from "@/services/appReview";
-import { languageRepo } from "@/utils/language";
+import { LANGUAGES, languageRepo, SupportedLanguage, toSupportedLanguage } from "@/utils/language";
 import { Ionicons } from "@expo/vector-icons";
 import Constants from "expo-constants";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -18,17 +20,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
-type LanguageCode = "en" | "ko" | "ja" | "zh" | "es" | "fr";
-
-const languages: { code: LanguageCode; labelKey: string }[] = [
-  { code: "en", labelKey: "english" },
-  { code: "ko", labelKey: "korean" },
-  { code: "ja", labelKey: "japanese" },
-  { code: "zh", labelKey: "chinese" },
-  { code: "es", labelKey: "spanish" },
-  { code: "fr", labelKey: "french" },
-];
 
 // TODO: 실제 URL로 변경하세요
 const TERMS_URL = "https://www.yoy0z-maps.com/fine-studio/terms-of-use";
@@ -43,8 +34,12 @@ export default function SettingsScreen() {
 
   const appVersion = Constants.expoConfig?.version ?? "1.0.0";
 
-  const handleLanguageChange = (code: LanguageCode) => {
-    languageRepo.set(code);
+  const language = toSupportedLanguage(i18n.resolvedLanguage ?? i18n.language);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+
+  const handleLanguageSelect = (code: SupportedLanguage) => {
+    setLanguageSheetOpen(false);
+    if (code !== language) void languageRepo.set(code);
   };
 
   const handleOpenTerms = () => {
@@ -97,8 +92,6 @@ export default function SettingsScreen() {
       ]
     );
   };
-
-  const currentLanguage = i18n.language as LanguageCode;
 
   return (
     <SafeAreaView
@@ -197,39 +190,24 @@ export default function SettingsScreen() {
             {t("settings.languageDescription")}
           </AppText>
 
-          <View
-            style={[styles.languageList, { backgroundColor: colors.surface }]}
+          <TouchableOpacity
+            style={[styles.linkList, styles.linkItem, { backgroundColor: colors.surface }]}
+            onPress={() => setLanguageSheetOpen(true)}
+            testID="language-row"
+            accessibilityRole="button"
+            accessibilityLabel={`${t("settings.language")}, ${
+              LANGUAGES.find((l) => l.code === language)?.name
+            }`}
           >
-            {languages.map((lang, index) => {
-              const isSelected = currentLanguage === lang.code;
-              return (
-                <TouchableOpacity
-                  key={lang.code}
-                  style={[
-                    styles.languageItem,
-                    index < languages.length - 1 && styles.languageItemBorder,
-                  ]}
-                  onPress={() => handleLanguageChange(lang.code)}
-                >
-                  <AppText
-                    style={[
-                      styles.languageLabel,
-                      { color: isSelected ? colors.primary : colors.text },
-                    ]}
-                  >
-                    {t(`settings.${lang.labelKey}`)}
-                  </AppText>
-                  {isSelected && (
-                    <Ionicons
-                      name="checkmark"
-                      size={22}
-                      color={colors.primary}
-                    />
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+            <LanguageName code={language} style={[styles.linkLabel, { color: colors.text }]} />
+            <Ionicons name="chevron-expand" size={18} color={colors.textSecondary} />
+          </TouchableOpacity>
+          <LanguageSheet
+            visible={languageSheetOpen}
+            selected={language}
+            onSelect={handleLanguageSelect}
+            onClose={() => setLanguageSheetOpen(false)}
+          />
         </View>
 
         {/* Support Section */}
@@ -485,24 +463,6 @@ const styles = StyleSheet.create({
   themeName: {
     fontSize: 15,
     fontWeight: "600",
-  },
-  languageList: {
-    borderRadius: 12,
-    overflow: "hidden",
-  },
-  languageItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  languageItemBorder: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#333",
-  },
-  languageLabel: {
-    fontSize: 16,
   },
   linkList: {
     borderRadius: 12,

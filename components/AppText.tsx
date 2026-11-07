@@ -17,7 +17,7 @@ const NAMED_WEIGHTS: Record<string, number> = {
   black: 900,
 };
 
-function pickFontFamily(base: FontBase, weight?: string | number) {
+export function pickFontFamily(base: FontBase, weight?: string | number) {
   const w =
     weight === undefined
       ? 400
