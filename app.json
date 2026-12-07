@@ -103,7 +103,8 @@
       ],
       "react-native-google-mobile-ads",
       "./plugins/withPodDeploymentTarget",
-      "./plugins/withAndroidReleaseSigning"
+      "./plugins/withAndroidReleaseSigning",
+      "./plugins/withSceneLifecycle"
     ],
     "experiments": {
       "typedRoutes": true,
