@@ -51,6 +51,15 @@
       "bass": "贝斯",
       "violin": "小提琴",
       "cello": "大提琴"
+    },
+    "micPermission": {
+      "title": "需要麦克风权限",
+      "message": "使用调音器功能\n需要麦克风权限。",
+      "rationale": "使用调音器功能需要麦克风权限。",
+      "allow": "允许使用麦克风",
+      "openSettings": "前往设置允许",
+      "dialogAllow": "允许",
+      "dialogDeny": "拒绝"
     }
   },
   "metronome": {

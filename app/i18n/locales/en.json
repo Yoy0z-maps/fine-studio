@@ -51,6 +51,15 @@
       "bass": "Bass",
       "violin": "Violin",
       "cello": "Cello"
+    },
+    "micPermission": {
+      "title": "Microphone Access Needed",
+      "message": "The tuner needs access\nto your microphone.",
+      "rationale": "The tuner needs access to your microphone.",
+      "allow": "Allow Microphone",
+      "openSettings": "Allow in Settings",
+      "dialogAllow": "Allow",
+      "dialogDeny": "Deny"
     }
   },
   "metronome": {

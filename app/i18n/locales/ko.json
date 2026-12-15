@@ -51,6 +51,15 @@
       "bass": "베이스",
       "violin": "바이올린",
       "cello": "첼로"
+    },
+    "micPermission": {
+      "title": "마이크 권한 필요",
+      "message": "튜너 기능을 사용하려면\n마이크 권한이 필요합니다.",
+      "rationale": "튜너 기능을 사용하려면 마이크 권한이 필요합니다.",
+      "allow": "권한 허용하기",
+      "openSettings": "설정에서 권한 허용",
+      "dialogAllow": "허용",
+      "dialogDeny": "거부"
     }
   },
   "metronome": {

@@ -51,6 +51,15 @@
       "bass": "ベース",
       "violin": "バイオリン",
       "cello": "チェロ"
+    },
+    "micPermission": {
+      "title": "マイクの許可が必要です",
+      "message": "チューナーを使うには\nマイクへのアクセスが必要です。",
+      "rationale": "チューナーを使うにはマイクへのアクセスが必要です。",
+      "allow": "マイクを許可する",
+      "openSettings": "設定で許可する",
+      "dialogAllow": "許可",
+      "dialogDeny": "拒否"
     }
   },
   "metronome": {

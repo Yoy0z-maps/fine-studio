@@ -51,6 +51,15 @@
       "bass": "Basse",
       "violin": "Violon",
       "cello": "Violoncelle"
+    },
+    "micPermission": {
+      "title": "Accès au micro requis",
+      "message": "Pour utiliser l'accordeur,\nl'accès au micro est nécessaire.",
+      "rationale": "Pour utiliser l'accordeur, l'accès au micro est nécessaire.",
+      "allow": "Autoriser le micro",
+      "openSettings": "Autoriser dans les paramètres",
+      "dialogAllow": "Autoriser",
+      "dialogDeny": "Refuser"
     }
   },
   "metronome": {

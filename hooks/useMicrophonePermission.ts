@@ -1,5 +1,6 @@
 import ExpoPcmStream from "expo-pcm-stream";
 import { useEffect, useState, useCallback, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { AppState, Linking, Platform, PermissionsAndroid } from "react-native";
 
 // "blocked": only the system Settings app can grant it anymore (any denial on iOS, which asks
@@ -7,6 +8,7 @@ import { AppState, Linking, Platform, PermissionsAndroid } from "react-native";
 type PermissionStatus = "undetermined" | "granted" | "denied" | "blocked";
 
 export function useMicrophonePermission() {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<PermissionStatus>("undetermined");
   const [isLoading, setIsLoading] = useState(true);
   const statusRef = useRef<PermissionStatus>("undetermined");
@@ -49,10 +51,10 @@ export function useMicrophonePermission() {
       const result = await PermissionsAndroid.request(
         PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
         {
-          title: "마이크 권한 필요",
-          message: "튜너 기능을 사용하려면 마이크 권한이 필요합니다.",
-          buttonPositive: "허용",
-          buttonNegative: "거부",
+          title: t("tuner.micPermission.title"),
+          message: t("tuner.micPermission.rationale"),
+          buttonPositive: t("tuner.micPermission.dialogAllow"),
+          buttonNegative: t("tuner.micPermission.dialogDeny"),
         }
       );
 
@@ -67,7 +69,7 @@ export function useMicrophonePermission() {
       console.error("Failed to request microphone permission:", error);
       return updateStatus("denied");
     }
-  }, [updateStatus]);
+  }, [updateStatus, t]);
 
   const openSettings = useCallback(() => Linking.openSettings(), []);
 

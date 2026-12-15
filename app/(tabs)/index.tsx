@@ -16,6 +16,7 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import ExpoPcmStream, { type PitchEvent } from "expo-pcm-stream";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import {
   AppState,
   ScrollView,
@@ -113,6 +114,7 @@ const createArcPath = (
 };
 
 export default function TunerScreen() {
+  const { t } = useTranslation();
   const colors = useColors();
   const { scale, width: windowWidth } = useDeviceScale();
   const { status, isLoading, isBlocked, checkPermission, requestPermission, openSettings } =
@@ -451,19 +453,19 @@ export default function TunerScreen() {
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <View style={styles.permissionContainer}>
           <AppText style={[styles.permissionTitle, { color: colors.text }]}>
-            마이크 권한 필요
+            {t("tuner.micPermission.title")}
           </AppText>
           <AppText
             style={[styles.permissionText, { color: colors.textSecondary }]}
           >
-            튜너 기능을 사용하려면{"\n"}마이크 권한이 필요합니다.
+            {t("tuner.micPermission.message")}
           </AppText>
           <TouchableOpacity
             style={[styles.permissionButton, { backgroundColor: colors.primary }]}
             onPress={isBlocked ? openSettings : requestPermission}
           >
             <AppText style={styles.permissionButtonText}>
-              {isBlocked ? "설정에서 권한 허용" : "권한 허용하기"}
+              {isBlocked ? t("tuner.micPermission.openSettings") : t("tuner.micPermission.allow")}
             </AppText>
           </TouchableOpacity>
         </View>
@@ -735,6 +737,7 @@ const styles = StyleSheet.create({
   permissionTitle: {
     fontSize: 24,
     fontWeight: "700",
+    textAlign: "center",
     marginBottom: 12,
   },
   permissionText: {
@@ -752,6 +755,7 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 16,
     fontWeight: "600",
+    textAlign: "center",
   },
   modeToggle: {
     flexDirection: "row",

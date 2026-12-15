@@ -51,6 +51,15 @@
       "bass": "Bajo",
       "violin": "Violín",
       "cello": "Violonchelo"
+    },
+    "micPermission": {
+      "title": "Se necesita acceso al micrófono",
+      "message": "Para usar el afinador,\nse necesita acceso al micrófono.",
+      "rationale": "Para usar el afinador, se necesita acceso al micrófono.",
+      "allow": "Permitir micrófono",
+      "openSettings": "Permitir en Ajustes",
+      "dialogAllow": "Permitir",
+      "dialogDeny": "Rechazar"
     }
   },
   "metronome": {
