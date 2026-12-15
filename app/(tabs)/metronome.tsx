@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, TouchableOpacity, View, ScrollView } from "react-native";
+import { AppState, StyleSheet, TouchableOpacity, View, ScrollView } from "react-native";
+import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -109,8 +110,23 @@ export default function MetronomeScreen() {
 
   // Depend on the individual (stable) setters, not the `metronome` object - that's new on
   // every beat, which re-rendered every control below the display while playing.
-  const { setTimeSignature, setSubdivision, setTempo } = metronome;
+  const { setTimeSignature, setSubdivision, setTempo, pause } = metronome;
   const { toggleFavoriteTempo, removeFavorite } = storage;
+
+  // The metronome plays only while its screen is in front, as on iOS (which has no background
+  // audio for it): leaving the tab or the app stops it. Android otherwise kept clicking in the
+  // background, and into the microphone on the tuner tab.
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "background") pause();
+      });
+      return () => {
+        subscription.remove();
+        pause();
+      };
+    }, [pause])
+  );
 
   const handleTimeSignatureChange = useCallback(
     (ts: TimeSignature) => {
