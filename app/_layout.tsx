@@ -1,15 +1,10 @@
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
+import { DarkTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 import "./i18n/i18n";
 
-import { useColorScheme } from "@/hooks/use-color-scheme";
 import { languageRepo } from "@/utils/language";
 import { themeStorage } from "@/utils/themeStorage";
 import { AppThemeProvider } from "@/contexts/ThemeContext";
@@ -60,7 +55,6 @@ function RootLayoutNav() {
 export default function RootLayout() {
   const [initialTheme, setInitialTheme] = useState<ThemeName | null>(null);
 
-  const colorScheme = useColorScheme();
   const [ready, setReady] = useState(false);
 
   // ATT(App Tracking Transparency) 권한 요청 - 앱 시작 시 자동으로 요청됨
@@ -105,9 +99,11 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <AppThemeProvider initialTheme={initialTheme}>
-        <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+        {/* Every app theme is dark, whatever the system setting (app.json pins
+            userInterfaceStyle to dark): light status bar text, dark navigation chrome. */}
+        <ThemeProvider value={DarkTheme}>
           <RootLayoutNav />
-          <StatusBar style="auto" />
+          <StatusBar style="light" />
         </ThemeProvider>
       </AppThemeProvider>
     </AuthProvider>

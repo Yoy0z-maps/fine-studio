@@ -9,7 +9,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "finetune",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "updates": {
       "enabled": true,
@@ -104,6 +104,7 @@
       "react-native-google-mobile-ads",
       "./plugins/withPodDeploymentTarget",
       "./plugins/withAndroidReleaseSigning",
+      "./plugins/withAndroidNightModeAtLaunch",
       "./plugins/withSceneLifecycle"
     ],
     "experiments": {
