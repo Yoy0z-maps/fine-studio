@@ -135,10 +135,10 @@ export default function LoginScreen() {
       // 6. 네비게이션
       leaveLogin();
     } catch (error: any) {
-      console.error("Sign in error:", error);
       if (error.code === "ERR_REQUEST_CANCELED") {
         return;
       }
+      console.error("Sign in error:", error);
       Alert.alert(t("auth.error"), t("auth.signInFailed"));
     } finally {
       setIsLoading(false);
@@ -158,10 +158,10 @@ export default function LoginScreen() {
       // 네비게이션
       leaveLogin();
     } catch (error: any) {
-      console.error("Google Sign in error:", error);
       if (error.code === "ERR_REQUEST_CANCELED") {
         return;
       }
+      console.error("Google Sign in error:", error);
       Alert.alert(t("auth.error"), t("auth.signInFailed"));
     } finally {
       setIsLoading(false);

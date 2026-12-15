@@ -2,6 +2,7 @@ import {
   GoogleSignin,
   statusCodes,
   isErrorWithCode,
+  isCancelledResponse,
 } from "@react-native-google-signin/google-signin";
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { auth } from "./config";
@@ -37,6 +38,12 @@ export async function signInWithGoogle(): Promise<{
 
     // Sign in with Google
     const response = await GoogleSignin.signIn();
+
+    // Closing Google's account picker isn't an error in this library: signIn() resolves with a
+    // "cancelled" response rather than rejecting with SIGN_IN_CANCELLED.
+    if (isCancelledResponse(response)) {
+      throw { code: "ERR_REQUEST_CANCELED", message: "Sign in cancelled" };
+    }
 
     if (!response.data?.idToken) {
       throw new Error("No ID token received from Google Sign-In");
