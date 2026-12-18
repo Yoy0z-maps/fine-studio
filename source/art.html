@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 400; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendard/Pretendard-Regular.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 500; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendard/Pretendard-Medium.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 600; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendard/Pretendard-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 700; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendard/Pretendard-Bold.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 600; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendardJP/PretendardJP-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 700; src: url("file:///Users/johnhan/Development/fine-studio/assets/fonts/pretendardJP/PretendardJP-Bold.ttf"); }
+
+  :root { --green: #00E676; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    position: relative; overflow: hidden; background: #050607;
+    font-family: "Pretendard", "PingFang SC", sans-serif; color: #fff;
+    -webkit-font-smoothing: antialiased;
+  }
+  body:lang(ja) { font-family: "Pretendard JP", "Pretendard", sans-serif; }
+  body:lang(zh) { font-family: "Pretendard", "PingFang SC", sans-serif; }
+  .layer { position: absolute; inset: 0; }
+  svg.layer { width: 100%; height: 100%; }
+  .guide { position: absolute; outline: 6px dashed rgba(255, 0, 255, 0.9); pointer-events: none; }
+
+  /* ---------- header ---------- */
+  .lockup {
+    position: absolute; display: flex; align-items: center; gap: 64px;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+  }
+  .lockup svg { display: block; overflow: visible; }
+  .wordmark {
+    font-weight: 700; font-size: 212px; letter-spacing: -6px; line-height: 1;
+    white-space: nowrap; padding-bottom: 14px;
+  }
+
+  /* ---------- search ---------- */
+  .copy { position: absolute; }
+  .eyebrow {
+    color: var(--green); font-weight: 600; font-size: 70px; letter-spacing: 1px;
+    line-height: 1.2; white-space: nowrap; margin-bottom: 44px; width: max-content;
+    text-shadow: 0 0 40px rgba(0, 230, 118, 0.35);
+  }
+  .headline {
+    font-weight: 700; line-height: 1.16; letter-spacing: -4px; white-space: nowrap; width: max-content;
+  }
+  body:lang(ja) .headline, body:lang(zh) .headline, body:lang(ko) .headline { letter-spacing: -3px; }
+  .phone {
+    position: absolute; border-radius: 150px; padding: 26px;
+    background: linear-gradient(145deg, #5b5f63 0%, #2a2d30 22%, #1a1c1e 50%, #2d3033 78%, #55595d 100%);
+    box-shadow:
+      0 0 0 4px #0c0d0e inset,
+      0 60px 160px rgba(0, 0, 0, 0.75),
+      0 0 220px rgba(0, 230, 118, 0.18);
+  }
+  .phone .screen {
+    position: relative; border-radius: 124px; overflow: hidden; background: #000;
+    box-shadow: 0 0 0 3px #000;
+  }
+  .phone .screen img { display: block; width: 100%; height: auto; }
+  .phone .island {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    background: #000; border-radius: 999px;
+  }
+</style>
+</head>
+<body>
+<script>
+const params = new URLSearchParams(location.search);
+const kind = params.get("kind");        // header | search
+const lang = params.get("lang") || "en";
+const showGuides = params.get("guides") === "1";
+document.documentElement.lang = lang;
+document.body.lang = lang;
+document.body.setAttribute("lang", lang);
+
+const SIZES = { header: [3840, 1646], search: [3840, 2560] };
+// Apple template "ART SAFE AREA" boxes, measured from the official PSDs: [x0, y0, x1, y1] inclusive.
+const SAFE = { header: [1097, 493, 2742, 1153], search: [836, 765, 3003, 1794] };
+const [W, H] = SIZES[kind];
+document.body.style.width = W + "px";
+document.body.style.height = H + "px";
+
+const COPY = {
+  ko: { eyebrow: "튜너 · 메트로놈 · 코드 사전", headline: ["정확한 튜닝을", "한눈에"] },
+  en: { eyebrow: "Tuner · Metronome · Chords", headline: ["Precise tuning,", "at a glance"] },
+  ja: { eyebrow: "チューナー・メトロノーム・コード辞典", headline: ["音程のズレを", "ひと目で"] },
+  zh: { eyebrow: "调音器 · 节拍器 · 和弦词典", headline: ["精准调音", "一目了然"] },
+  es: { eyebrow: "Afinador · Metrónomo · Acordes", headline: ["Afinación precisa", "de un vistazo"] },
+  fr: { eyebrow: "Accordeur · Métronome · Accords", headline: ["La justesse,", "d’un coup d’œil"] },
+};
+
+// Deterministic pseudo-random, so every render (and every language) gets the same bars.
+function rng(seed) {
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+// The app icon's mark: the green tuning fork (U + dot) between gray bars. Icon coordinates (1024 grid).
+function forkGlyph(height, { withBars = false } = {}) {
+  const vb = withBars ? [80, 200, 864, 620] : [318, 200, 388, 620];
+  const svg = el("svg", { viewBox: vb.join(" "), height, width: (height * vb[2]) / vb[3] });
+  const defs = el("defs", {}, svg);
+  const f = el("filter", { id: "glow", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+  el("feGaussianBlur", { stdDeviation: 14, result: "b" }, f);
+  const m = el("feMerge", {}, f);
+  el("feMergeNode", { in: "b" }, m);
+  el("feMergeNode", { in: "SourceGraphic" }, m);
+  if (withBars) {
+    for (const [x, y0, y1] of [[128, 392, 632], [238, 342, 682], [786, 342, 682], [896, 392, 632]])
+      el("line", { x1: x, y1: y0, x2: x, y2: y1, stroke: "#4a4d50", "stroke-width": 60, "stroke-linecap": "round" }, svg);
+  }
+  const g = el("g", { filter: "url(#glow)" }, svg);
+  el("path", {
+    d: "M379 263 V455 A132 132 0 0 0 643 455 V263",
+    fill: "none", stroke: "#00E676", "stroke-width": 82, "stroke-linecap": "round",
+  }, g);
+  el("line", { x1: 512, y1: 703, x2: 512, y2: 759, stroke: "#00E676", "stroke-width": 82, "stroke-linecap": "round" }, g);
+  return svg;
+}
+
+function addGlow(cx, cy, rx, ry, alpha) {
+  const d = document.createElement("div");
+  d.className = "layer";
+  d.style.background = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, rgba(0,230,118,${alpha}) 0%, rgba(0,230,118,${alpha * 0.35}) 45%, rgba(0,230,118,0) 100%)`;
+  document.body.appendChild(d);
+}
+
+// A row of rounded bars (the icon's gray bars) running out from `fromX` toward the canvas edge.
+// Heights fall off with distance, with deterministic jitter, like a decaying waveform.
+function barRow(svg, { fromX, dir, cy, pitch, width, maxH, minH, falloff, seed, near, far }) {
+  const r = rng(seed);
+  for (let i = 0; ; i++) {
+    const x = fromX + dir * (i * pitch + width / 2);
+    if (x < -width || x > W + width) break;
+    const t = Math.min(1, (i * pitch) / falloff);
+    const env = minH + (maxH - minH) * Math.pow(1 - t, 1.35);
+    const h = Math.max(width, env * (0.62 + 0.38 * r()));
+    const shade = near + (far - near) * t;
+    el("line", {
+      x1: x, x2: x, y1: cy - h / 2 + width / 2, y2: cy + h / 2 - width / 2,
+      stroke: `rgb(${shade},${shade + 3},${shade + 6})`, "stroke-width": width, "stroke-linecap": "round",
+    }, svg);
+  }
+}
+
+function guides() {
+  if (!showGuides) return;
+  const [x0, y0, x1, y1] = SAFE[kind];
+  const g = document.createElement("div");
+  g.className = "guide";
+  Object.assign(g.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + 1 + "px", height: y1 - y0 + 1 + "px" });
+  document.body.appendChild(g);
+}
+
+async function renderHeader() {
+  const cx = W / 2, cy = H / 2;
+  addGlow(cx, cy, 1500, 640, 0.2);
+
+  const bars = el("svg", { class: "layer", viewBox: `0 0 ${W} ${H}` });
+  document.body.appendChild(bars);
+
+  const lockup = document.createElement("div");
+  lockup.className = "lockup";
+  lockup.appendChild(forkGlyph(380));
+  const word = document.createElement("div");
+  word.className = "wordmark";
+  word.textContent = "Fine Studio";
+  lockup.appendChild(word);
+  document.body.appendChild(lockup);
+  await document.fonts.ready;
+
+  const box = lockup.getBoundingClientRect();
+  const gap = 96;
+  const common = { cy, pitch: 104, width: 52, maxH: 470, minH: 70, falloff: 1250, near: 78, far: 30 };
+  barRow(bars, { ...common, fromX: box.left - gap, dir: -1, seed: 7 });
+  barRow(bars, { ...common, fromX: box.right + gap, dir: 1, seed: 7 });
+  guides();
+}
+
+async function renderSearch() {
+  const [sx0, sy0, sx1, sy1] = SAFE.search;
+  const copy = COPY[lang];
+
+  // Phone: right part of the safe area, sized so everything down to the cents readout (~70% of the
+  // screen) sits inside it; the strings and tab bar below show only on wider crops.
+  const phoneW = Number(params.get("phoneW") || 690);
+  const side = 120; // inset of the copy and the phone from the safe area's sides
+  const phoneLeft = sx1 - side - phoneW;
+  const phoneTop = sy0 + 34;
+  addGlow(phoneLeft + phoneW / 2, phoneTop + 560, 1300, 1050, 0.24);
+
+  const phone = document.createElement("div");
+  phone.className = "phone";
+  Object.assign(phone.style, { left: phoneLeft + "px", top: phoneTop + "px", width: phoneW + "px" });
+  const screen = document.createElement("div");
+  screen.className = "screen";
+  const img = document.createElement("img");
+  img.src = params.get("shot");
+  screen.appendChild(img);
+  const island = document.createElement("div");
+  island.className = "island";
+  const sw = phoneW - 52;
+  Object.assign(island.style, { width: sw * 0.29 + "px", height: sw * 0.085 + "px", top: sw * 0.03 + "px" });
+  screen.appendChild(island);
+  phone.appendChild(screen);
+  document.body.appendChild(phone);
+
+  const block = document.createElement("div");
+  block.className = "copy";
+  const eyebrow = document.createElement("div");
+  eyebrow.className = "eyebrow";
+  eyebrow.textContent = copy.eyebrow;
+  const headline = document.createElement("div");
+  headline.className = "headline";
+  headline.innerHTML = copy.headline.map((l) => l.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("<br>");
+  block.append(eyebrow, headline);
+  document.body.appendChild(block);
+
+  await Promise.all([document.fonts.ready, img.decode()]);
+
+  // Fit the copy into the room left of the phone: shrink the headline (and eyebrow) until both fit.
+  const textLeft = sx0 + side;
+  const maxW = phoneLeft - 150 - textLeft;
+  let size = 176;
+  headline.style.fontSize = size + "px";
+  while (headline.scrollWidth > maxW && size > 90) headline.style.fontSize = --size + "px";
+  let eb = 70;
+  while (eyebrow.scrollWidth > maxW && eb > 44) eyebrow.style.fontSize = --eb + "px";
+  const h = block.getBoundingClientRect().height;
+  Object.assign(block.style, { left: textLeft + "px", top: (sy0 + sy1) / 2 - h / 2 + "px" });
+  document.body.dataset.fit = `headline=${size} eyebrow=${eb} maxW=${maxW} hw=${headline.scrollWidth} ew=${eyebrow.scrollWidth}`;
+  guides();
+}
+
+(kind === "header" ? renderHeader() : renderSearch()).then(() => {
+  document.title = "ready";
+});
+</script>
+</body>
+</html>

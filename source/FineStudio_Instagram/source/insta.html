@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!--
+  Fine Studio Instagram carousel (1080x1350, 4:5).
+  insta.html?lang=ko&slide=1..4   (guides=1 outlines the 3:4 profile-grid crop)
+  Rendered by shoot.mjs, which waits for document.title === "ready".
+-->
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../assets/fonts/pretendard/Pretendard-Regular.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../assets/fonts/pretendard/Pretendard-Medium.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../assets/fonts/pretendard/Pretendard-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 700; src: url("../../../assets/fonts/pretendard/Pretendard-Bold.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 400; src: url("../../../assets/fonts/pretendardJP/PretendardJP-Regular.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 500; src: url("../../../assets/fonts/pretendardJP/PretendardJP-Medium.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 600; src: url("../../../assets/fonts/pretendardJP/PretendardJP-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard JP"; font-weight: 700; src: url("../../../assets/fonts/pretendardJP/PretendardJP-Bold.ttf"); }
+
+  :root {
+    --green: #00E676;
+    --bg: #0A0B0C;
+    --text: #FFFFFF;
+    --sub: #A3A9AE;
+    --chip: #16181A;
+    --chip-line: #26292C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    position: relative; overflow: hidden; width: 1080px; height: 1350px; background: var(--bg);
+    font-family: "Pretendard", sans-serif; color: var(--text);
+    -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+  }
+  body.ja { font-family: "Pretendard JP", "Pretendard", sans-serif; }
+  /* Pretendard has no Simplified Chinese: Latin and digits from Pretendard, Hanzi from PingFang SC. */
+  body.zh { font-family: "Pretendard", "PingFang SC", sans-serif; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  svg.layer { width: 100%; height: 100%; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: absolute; left: 64px; right: 64px; top: 56px; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { display: block; overflow: visible; }
+  .brand span { font-family: "Pretendard", sans-serif; font-weight: 700; font-size: 30px; letter-spacing: -0.6px; }
+  .page { font-family: "Pretendard", sans-serif; font-weight: 600; font-size: 24px; color: #6E7479; letter-spacing: 1px; }
+  .page b { color: var(--text); font-weight: 600; }
+
+  /* ---------- copy ---------- */
+  .copy { position: absolute; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 20px 0 16px;
+    border-radius: 23px; background: rgba(0, 230, 118, 0.12); color: var(--green);
+    font-weight: 600; font-size: 25px; letter-spacing: 0.2px; white-space: nowrap;
+  }
+  .tag .num { font-family: "Pretendard", sans-serif; font-weight: 700; opacity: 0.75; }
+  .tag .dot { width: 6px; height: 6px; border-radius: 3px; background: var(--green); opacity: 0.6; }
+  .eyebrow {
+    color: var(--green); font-weight: 600; font-size: 30px; letter-spacing: 0.3px; white-space: nowrap;
+  }
+  .headline { font-weight: 700; line-height: 1.16; white-space: nowrap; letter-spacing: -0.025em; }
+  body.ko .headline, body.ja .headline, body.zh .headline { letter-spacing: -0.03em; line-height: 1.22; }
+  body.zh .headline { font-weight: 600; }
+  .headline .hl { color: var(--green); }
+  .body {
+    color: var(--sub); font-weight: 400; font-size: 27px; line-height: 1.5; letter-spacing: -0.1px;
+    text-wrap: pretty;
+  }
+  body.ko .body { word-break: keep-all; }
+  body.ja .body { word-break: auto-phrase; line-break: strict; }
+  body.zh .body { line-break: strict; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chips.column { position: absolute; flex-direction: column; align-items: flex-start; z-index: 5; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px;
+    border-radius: 26px; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--chip-line);
+    font-weight: 500; font-size: 24px; color: #E4E7E9; white-space: nowrap;
+  }
+  .chip svg { display: block; flex: none; }
+  .chip .dot { width: 9px; height: 9px; border-radius: 5px; background: var(--green); flex: none; }
+
+  /* ---------- device ---------- */
+  .phone {
+    position: absolute;
+    background: linear-gradient(145deg, #63676b 0%, #2c2f32 20%, #1b1d1f 50%, #2e3134 80%, #5d6165 100%);
+    box-shadow:
+      0 0 0 2px #0c0d0e inset,
+      0 40px 90px rgba(0, 0, 0, 0.6);
+  }
+  .phone .btn { position: absolute; width: 5px; border-radius: 3px; background: linear-gradient(90deg, #4a4e52, #2a2c2f); }
+  .phone .screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 2px #000; }
+  .phone .screen img { display: block; width: 100%; height: auto; }
+  .phone .island { position: absolute; left: 50%; transform: translateX(-50%); background: #000; border-radius: 999px; }
+
+  .card {
+    position: absolute; overflow: hidden; background: #000;
+    box-shadow:
+      0 0 0 2px rgba(0, 230, 118, 0.55),
+      0 30px 80px rgba(0, 0, 0, 0.75),
+      0 0 90px rgba(0, 230, 118, 0.22);
+  }
+  .card img { display: block; position: absolute; }
+
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; }
+  .guide { position: absolute; top: 0; bottom: 0; outline: 3px dashed rgba(255, 0, 255, 0.9); }
+</style>
+</head>
+<body>
+<script>
+const params = new URLSearchParams(location.search);
+const lang = params.get("lang") || "ko";
+const slide = Number(params.get("slide") || 1);
+const SHOTS = params.get("shots") || "shots";
+document.documentElement.lang = lang;
+document.body.classList.add(lang);
+
+const W = 1080, H = 1350;
+const PAD = 64;
+const NBSP = "\u00A0", NNBSP = "\u202F";
+
+// ---------------------------------------------------------------------------------------------
+// Copy. Feature names follow the app's own strings (app/i18n/locales/*.json).
+// Facts: 5 instruments (guitar, ukulele, bass, violin, cello) + chromatic; AUTO string detection;
+// metronome 20-300 BPM, 8 time signatures (2/4-12/8), tap tempo, sound/haptic/accent;
+// 8,723 chords with voicings, 99,231 voicings; 4 scales x 5 patterns; chord/scale quiz, Lv.1-5.
+// ---------------------------------------------------------------------------------------------
+const COPY = {
+  ko: {
+    cover: { eyebrow: "튜너 · 메트로놈 · 코드 사전", headline: ["기타 연습에 필요한 건", "<span class=hl>전부 여기에</span>"] },
+    tuner: {
+      tag: "튜너", headline: ["정확한 튜닝을", "<span class=hl>한눈에</span>"],
+      body: "줄을 튕기면 어떤 줄인지 자동으로 찾아 센트 단위까지 보여줘요.",
+    },
+    metronome: {
+      tag: "메트로놈", headline: ["흔들림 없는", "<span class=hl>박자 연습</span>"],
+      body: "탭 한 번으로 템포를 맞추고, 소리와 진동으로 매 박자를 느껴보세요.",
+      chips: ["TAP 템포", "20–300 BPM", "8가지 박자", "진동 · 악센트"],
+    },
+    library: {
+      tag: "코드 & 스케일", headline: ["코드 8,700개,", "<span class=hl>게임으로 익히기</span>"],
+      body: "운지를 손가락 번호와 함께 보고, 코드 맞추기 게임으로 재미있게 외워요.",
+      chips: ["운지 99,000+", "스케일 패턴", "즐겨찾기", "Lv.1–5 게임"],
+    },
+  },
+  en: {
+    cover: { eyebrow: "Tuner · Metronome · Chord library", headline: ["Everything you need", "<span class=hl>to practice guitar</span>"] },
+    tuner: {
+      tag: "Tuner", headline: ["Precise tuning,", "<span class=hl>at a glance</span>"],
+      body: "Pluck a string. It finds which one you’re tuning and shows how far off you are, down to the cent.",
+    },
+    metronome: {
+      tag: "Metronome", headline: ["Keep", "<span class=hl>perfect time</span>"],
+      body: "Tap in your tempo and feel every beat with sound, haptics and accents.",
+      chips: ["Tap tempo", "20–300 BPM", "8 time signatures", "Haptics & accents"],
+    },
+    library: {
+      tag: "Chords & Scales", headline: ["8,700+ chords,", "<span class=hl>learned by</span>", "<span class=hl>playing</span>"],
+      body: "See every voicing with finger numbers, then lock them in with a quick quiz game.",
+      chips: ["99,000+ voicings", "Scale patterns", "Favorites", "Levels 1–5"],
+    },
+  },
+  ja: {
+    cover: { eyebrow: "チューナー・メトロノーム・コード辞典", headline: ["ギター練習に必要なもの、", "<span class=hl>ぜんぶここに。</span>"] },
+    tuner: {
+      tag: "チューナー", headline: ["音程のズレを", "<span class=hl>ひと目で</span>"],
+      body: "弦を弾くだけで、どの弦かを自動で判別。ズレをセント単位で表示します。",
+    },
+    metronome: {
+      tag: "メトロノーム", headline: ["ブレない", "<span class=hl>リズムを</span>"],
+      body: "タップでテンポを合わせて、音と振動で一拍一拍を感じよう。",
+      chips: ["タップテンポ", "20–300 BPM", "8種類の拍子", "振動・アクセント"],
+    },
+    library: {
+      tag: "コード & スケール", headline: ["8,700以上の", "コードを", "<span class=hl>ゲームで覚える</span>"],
+      body: "押さえ方を指番号つきで確認して、クイズゲームで楽しく覚えられます。",
+      chips: ["押さえ方99,000以上", "スケールパターン", "お気に入り", "5段階のレベル"],
+    },
+  },
+  zh: {
+    cover: { eyebrow: "调音器 · 节拍器 · 和弦词典", headline: ["练吉他需要的", "<span class=hl>这里全都有</span>"] },
+    tuner: {
+      tag: "调音器", headline: ["精准调音", "<span class=hl>一目了然</span>"],
+      body: "拨动琴弦，自动识别是哪根弦，\n偏差精确显示到音分。",
+    },
+    metronome: {
+      tag: "节拍器", headline: ["节奏稳定", "<span class=hl>不再跑拍</span>"],
+      body: "轻点即可设定速度，\n用声音和振动感受每一拍。",
+      chips: ["敲击测速", "20–300 BPM", "8 种拍号", "振动 · 重音"],
+    },
+    library: {
+      tag: "和弦与音阶", headline: ["8,700+ 和弦", "<span class=hl>边玩边学</span>"],
+      body: "每种按法都标好手指编号，\n再用猜和弦游戏轻松记住。",
+      chips: ["99,000+ 种按法", "音阶指型", "收藏", "5 级难度"],
+    },
+  },
+  es: {
+    cover: { eyebrow: "Afinador · Metrónomo · Acordes", headline: ["Todo lo que necesitas", "<span class=hl>para practicar guitarra</span>"] },
+    tuner: {
+      tag: "Afinador", headline: ["Afinación", "precisa,", "<span class=hl>de un vistazo</span>"],
+      body: "Toca una cuerda: detecta cuál estás afinando y te muestra la desviación al cent.",
+    },
+    metronome: {
+      tag: "Metrónomo", headline: ["Un ritmo", "<span class=hl>siempre firme</span>"],
+      body: "Marca el tempo con un toque y siente cada pulso con sonido, vibración y acentos.",
+      chips: ["Tap tempo", "20–300 BPM", "8 compases", "Vibración y acento"],
+    },
+    library: {
+      tag: "Acordes y escalas", headline: ["8700+ acordes", "<span class=hl>para aprender</span>", "<span class=hl>jugando</span>"],
+      body: "Mira cada posición con la digitación indicada y memorízalas con un juego de preguntas.",
+      chips: ["99" + NNBSP + "000+ posiciones", "Patrones de escala", "Favoritos", "5 niveles"],
+    },
+  },
+  fr: {
+    cover: { eyebrow: "Accordeur · Métronome · Accords", headline: ["Tout ce qu’il faut", "<span class=hl>pour travailler la guitare</span>"] },
+    tuner: {
+      tag: "Accordeur", headline: ["La justesse,", "<span class=hl>d’un coup d’œil</span>"],
+      body: "Pincez une corde : l’accordeur la reconnaît et affiche l’écart au cent près.",
+    },
+    metronome: {
+      tag: "Métronome", headline: ["Un tempo", "<span class=hl>toujours stable</span>"],
+      body: "Tapez le tempo du bout du doigt et ressentez chaque temps : son, vibration et accents.",
+      chips: ["Tap tempo", "20–300 BPM", "8 mesures", "Vibration et accent"],
+    },
+    library: {
+      tag: "Accords et gammes", headline: ["8" + NNBSP + "700 accords", "<span class=hl>à apprendre</span>", "<span class=hl>en jouant</span>"],
+      body: "Chaque position avec ses doigtés numérotés, puis un quiz pour les mémoriser.",
+      chips: ["99" + NNBSP + "000 positions", "Gammes", "Favoris", "5 niveaux"],
+    },
+  },
+};
+
+// Tuner chips: the app's instrument names (tuner.instruments.*), in the app's order.
+const INSTRUMENT_NAMES = {
+  ko: ["기타", "우쿨렐레", "베이스", "바이올린", "첼로"],
+  en: ["Guitar", "Ukulele", "Bass", "Violin", "Cello"],
+  ja: ["ギター", "ウクレレ", "ベース", "バイオリン", "チェロ"],
+  zh: ["吉他", "尤克里里", "贝斯", "小提琴", "大提琴"],
+  es: ["Guitarra", "Ukelele", "Bajo", "Violín", "Violonchelo"],
+  fr: ["Guitare", "Ukulélé", "Basse", "Violon", "Violoncelle"],
+};
+const INSTRUMENT_IDS = ["guitar", "ukulele", "bass", "violin", "cello"];
+
+// ---------------------------------------------------------------------------------------------
+// The app's instrument silhouettes (components/tuner/InstrumentIcon.tsx), same geometry.
+// ---------------------------------------------------------------------------------------------
+const BOWED_BODY = [
+  { type: "circle", cx: 0, cy: 2.5, r: 2.5 },
+  { type: "circle", cx: 0.35, cy: 2.35, r: 0.95, hole: true },
+  { type: "rect", x: -1.55, y: 4, width: 3.1, height: 5.6, r: 0.6 },
+  { type: "rect", x: -3.4, y: 4.85, width: 6.8, height: 1.1, r: 0.55 },
+  { type: "rect", x: -3.4, y: 7.25, width: 6.8, height: 1.1, r: 0.55 },
+  { type: "rect", x: -1.25, y: 9, width: 2.5, height: 12 },
+  { type: "ellipse", cx: 0, cy: 24.3, rx: 6.3, ry: 5.6 },
+  { type: "ellipse", cx: 0, cy: 35.9, rx: 7.6, ry: 6.9 },
+  { type: "path", d: "M-5.2 26.8 C-3.3 28.3 -3.3 31.4 -5.9 33 L5.9 33 C3.3 31.4 3.3 28.3 5.2 26.8 Z" },
+  { type: "rect", x: -3.13, y: 29.1, width: 0.76, height: 5.2, r: 0.38, hole: true },
+  { type: "circle", cx: -2.75, cy: 29.1, r: 0.6, hole: true },
+  { type: "circle", cx: -2.75, cy: 34.3, r: 0.6, hole: true },
+  { type: "rect", x: 2.37, y: 29.1, width: 0.76, height: 5.2, r: 0.38, hole: true },
+  { type: "circle", cx: 2.75, cy: 29.1, r: 0.6, hole: true },
+  { type: "circle", cx: 2.75, cy: 34.3, r: 0.6, hole: true },
+  { type: "rect", x: -1.9, y: 33.3, width: 3.8, height: 1, r: 0.5, hole: true },
+];
+const DRAWINGS = {
+  guitar: { length: 44.4, scale: 0.72, shapes: [
+    { type: "rect", x: -3, y: 0, width: 6, height: 7.5, r: 1.6 },
+    { type: "circle", cx: -4.1, cy: 1.6, r: 1.05 }, { type: "circle", cx: 4.1, cy: 1.6, r: 1.05 },
+    { type: "circle", cx: -4.1, cy: 3.8, r: 1.05 }, { type: "circle", cx: 4.1, cy: 3.8, r: 1.05 },
+    { type: "circle", cx: -4.1, cy: 6, r: 1.05 }, { type: "circle", cx: 4.1, cy: 6, r: 1.05 },
+    { type: "rect", x: -1.55, y: 7, width: 3.1, height: 18 },
+    { type: "circle", cx: 0, cy: 27, r: 6.2 }, { type: "circle", cx: 0, cy: 36.4, r: 8 },
+    { type: "circle", cx: 0, cy: 29.6, r: 2.3, hole: true },
+    { type: "rect", x: -3.4, y: 37.6, width: 6.8, height: 1.4, r: 0.7, hole: true },
+  ] },
+  ukulele: { length: 37, scale: 0.72, shapes: [
+    { type: "rect", x: -3, y: 0, width: 6, height: 6, r: 1.6 },
+    { type: "circle", cx: -4.1, cy: 1.8, r: 1.1 }, { type: "circle", cx: 4.1, cy: 1.8, r: 1.1 },
+    { type: "circle", cx: -4.1, cy: 4.2, r: 1.1 }, { type: "circle", cx: 4.1, cy: 4.2, r: 1.1 },
+    { type: "rect", x: -1.8, y: 5.5, width: 3.6, height: 11 },
+    { type: "circle", cx: 0, cy: 20.6, r: 6.4 }, { type: "circle", cx: 0, cy: 29.2, r: 7.8 },
+    { type: "circle", cx: 0, cy: 22.8, r: 2.4, hole: true },
+    { type: "rect", x: -3.2, y: 30.4, width: 6.4, height: 1.4, r: 0.7, hole: true },
+  ] },
+  bass: { length: 49.6, scale: 0.66, shapes: [
+    { type: "path", d: "M-1.6 0 H2.3 Q3 0 3 0.8 V10.5 H-1.6 Z" },
+    { type: "circle", cx: -3, cy: 1.7, r: 1.15 }, { type: "circle", cx: -3, cy: 4.2, r: 1.15 },
+    { type: "circle", cx: -3, cy: 6.7, r: 1.15 }, { type: "circle", cx: -3, cy: 9.2, r: 1.15 },
+    { type: "rect", x: -1.45, y: 10, width: 2.9, height: 24.5 },
+    { type: "path", d: "M-1.7 34 C-2.2 31.4 -3.5 28.3 -5.3 28.5 C-7.3 28.8 -7.6 32.4 -7.1 35.4 C-8.7 40 -8.4 49.6 0 49.6 C8.4 49.6 8.7 43 7.5 38.6 C6.7 35.3 7.4 30.5 5.4 30.2 C3.5 30 2.4 31.8 1.7 34 Z" },
+    { type: "rect", x: -2.9, y: 37, width: 2.8, height: 1.5, r: 0.6, hole: true },
+    { type: "rect", x: 0.2, y: 38.3, width: 2.8, height: 1.5, r: 0.6, hole: true },
+    { type: "rect", x: -2.6, y: 44.2, width: 5.2, height: 1.4, r: 0.6, hole: true },
+  ] },
+  violin: { length: 42.8, scale: 0.75, shapes: BOWED_BODY },
+  cello: { length: 50, scale: 0.65, shapes: [
+    ...BOWED_BODY,
+    { type: "rect", x: -0.55, y: 42.3, width: 1.1, height: 6.2 },
+    { type: "path", d: "M-0.55 48.4 L0 50 L0.55 48.4 Z" },
+  ] },
+};
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function div(cls, parent, html) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  if (html != null) d.innerHTML = html;
+  if (parent) parent.appendChild(d);
+  return d;
+}
+
+function instrumentIcon(id, size, color, holeColor) {
+  const { length, scale, shapes } = DRAWINGS[id];
+  const svg = el("svg", { width: size, height: size, viewBox: "0 0 32 32" });
+  const g = el("g", { transform: `translate(16 16) rotate(45) scale(${scale}) translate(0 ${-length / 2})` }, svg);
+  for (const s of shapes) {
+    const fill = s.hole ? holeColor : color;
+    if (s.type === "rect") el("rect", { x: s.x, y: s.y, width: s.width, height: s.height, rx: s.r || 0, fill }, g);
+    else if (s.type === "circle") el("circle", { cx: s.cx, cy: s.cy, r: s.r, fill }, g);
+    else if (s.type === "ellipse") el("ellipse", { cx: s.cx, cy: s.cy, rx: s.rx, ry: s.ry, fill }, g);
+    else el("path", { d: s.d, fill }, g);
+  }
+  return svg;
+}
+
+// The app icon's mark: the green tuning fork (U + dot).
+function forkGlyph(height) {
+  const vb = [318, 200, 388, 620];
+  const svg = el("svg", { viewBox: vb.join(" "), height, width: (height * vb[2]) / vb[3] });
+  el("path", { d: "M379 263 V455 A132 132 0 0 0 643 455 V263", fill: "none", stroke: "#00E676", "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  el("line", { x1: 512, y1: 703, x2: 512, y2: 759, stroke: "#00E676", "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  return svg;
+}
+
+function glow(cx, cy, rx, ry, alpha) {
+  const d = div("layer", document.body);
+  d.style.background = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, rgba(0,230,118,${alpha}) 0%, rgba(0,230,118,${alpha * 0.4}) 42%, rgba(0,230,118,0) 100%)`;
+  return d;
+}
+
+// Deterministic pseudo-random, so every language gets identical decoration.
+function rng(seed) {
+  return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+}
+// The icon's gray bars as a decaying waveform running out from x0 toward the edge.
+function barRow(svg, { fromX, dir, cy, pitch, width, maxH, minH, falloff, seed, near, far }) {
+  const r = rng(seed);
+  for (let i = 0; ; i++) {
+    const x = fromX + dir * (i * pitch + width / 2);
+    if (x < -width || x > W + width) break;
+    const t = Math.min(1, (i * pitch) / falloff);
+    const env = minH + (maxH - minH) * Math.pow(1 - t, 1.35);
+    const h = Math.max(width, env * (0.62 + 0.38 * r()));
+    const shade = near + (far - near) * t;
+    el("line", {
+      x1: x, x2: x, y1: cy - h / 2 + width / 2, y2: cy + h / 2 - width / 2,
+      stroke: `rgb(${shade},${shade + 2},${shade + 4})`, "stroke-width": width, "stroke-linecap": "round",
+    }, svg);
+  }
+}
+
+function topbar() {
+  const bar = div("topbar", document.body);
+  const brand = div("brand", bar);
+  brand.appendChild(forkGlyph(40));
+  const name = document.createElement("span");
+  name.textContent = "Fine Studio";
+  brand.appendChild(name);
+  div("page", bar, `<b>${slide}</b> / 4`);
+}
+
+// An iPhone 17 Pro-like frame around a real 1206x2622 simulator screenshot.
+function phone(src, outerW, { left, top, rotate = 0, z = 1, shadow } = {}) {
+  const bezel = Math.round(outerW * 0.027);
+  const sw = outerW - bezel * 2;
+  const sh = Math.round(sw * 2622 / 1206);
+  const screenR = sw * 0.137;
+  const p = div("phone", document.body);
+  Object.assign(p.style, {
+    left: left + "px", top: top + "px", width: outerW + "px", height: sh + bezel * 2 + "px",
+    padding: bezel + "px", borderRadius: screenR + bezel + "px", zIndex: z,
+    transform: rotate ? `rotate(${rotate}deg)` : "", transformOrigin: "50% 100%",
+  });
+  if (shadow) p.style.boxShadow = shadow;
+  // side buttons (action + volume on the left, power on the right)
+  const btn = (side, y, h) => {
+    const b = div("btn", p);
+    Object.assign(b.style, { top: y * outerW + "px", height: h * outerW + "px", [side]: "-4px" });
+  };
+  btn("left", 0.43, 0.075); btn("left", 0.58, 0.13); btn("left", 0.75, 0.13); btn("right", 0.66, 0.2);
+  const screen = div("screen", p);
+  screen.style.borderRadius = screenR + "px";
+  screen.style.height = sh + "px";
+  const img = document.createElement("img");
+  img.src = `${SHOTS}/${src}_${lang}.png`;
+  screen.appendChild(img);
+  // Dynamic Island, sized to cover the one some simulator screenshots include (x 415-790, y 42-152 of 1206).
+  const island = div("island", screen);
+  Object.assign(island.style, { width: sw * 0.318 + "px", height: sw * 0.095 + "px", top: sw * 0.032 + "px" });
+  return { el: p, img, x: left, y: top, w: outerW, h: sh + bezel * 2, bezel, sw, sh };
+}
+
+// Shrink a nowrap element's font until it is no wider than maxW.
+function fit(node, maxW, start, min) {
+  let size = start;
+  node.style.fontSize = size + "px";
+  while (node.scrollWidth > maxW && size > min) node.style.fontSize = --size + "px";
+  return size;
+}
+
+function fade(height, from = 0) {
+  const f = div("fade", document.body);
+  f.style.height = height + "px";
+  f.style.zIndex = 20;
+  f.style.background = `linear-gradient(180deg, rgba(10,11,12,0) ${from}%, rgba(10,11,12,0.85) 70%, #0A0B0C 100%)`;
+}
+
+// ---------------------------------------------------------------------------------------------
+async function renderCover() {
+  const c = COPY[lang].cover;
+  topbar();
+
+  glow(W / 2, 900, 760, 560, 0.3);
+
+  const copy = div("copy", document.body);
+  Object.assign(copy.style, { left: PAD + "px", top: "150px", width: W - PAD * 2 + "px" });
+  const eyebrow = div("eyebrow", copy, c.eyebrow);
+  const headline = div("headline", copy, c.headline.join("<br>"));
+  headline.style.marginTop = "22px";
+
+  const center = phone("tuner", 452, { left: (W - 452) / 2, top: 0, z: 3,
+    shadow: "0 0 0 2px #0c0d0e inset, 0 30px 90px rgba(0,0,0,0.8)" });
+  const leftP = phone("metronome", 400, { left: 0, top: 0, rotate: -9, z: 2 });
+  const rightP = phone("chord", 400, { left: 0, top: 0, rotate: 9, z: 2 });
+
+  await Promise.all([document.fonts.ready, center.img.decode(), leftP.img.decode(), rightP.img.decode()]);
+
+  const maxW = W - PAD * 2;
+  fit(eyebrow, maxW, 30, 22);
+  const hs = fit(headline, maxW, 86, 52);
+  const copyBottom = 150 + copy.getBoundingClientRect().height;
+
+  const top = Math.max(copyBottom + 70, 470);
+  center.el.style.top = top + "px";
+  leftP.el.style.top = top + 120 + "px";
+  rightP.el.style.top = top + 120 + "px";
+  leftP.el.style.left = W / 2 - 400 / 2 - 310 + "px";
+  rightP.el.style.left = W / 2 - 400 / 2 + 310 + "px";
+
+
+  fade(260, 0);
+  document.body.dataset.fit = `headline=${hs} top=${top}`;
+}
+
+async function renderFeature(key, shot) {
+  const c = COPY[lang][key];
+  topbar();
+
+  // phone on the right, fully visible
+  const pw = 468;
+  const p = phone(shot, pw, { left: W - 52 - pw, top: 0, z: 3 });
+  const ph = p.h;
+  const ptop = Math.round(130 + (H - 130 - ph) / 2 + 6);
+  p.el.style.top = ptop + "px";
+  glow(p.x + pw / 2, ptop + ph * 0.45, 560, 700, 0.22);
+
+  // copy column on the left
+  const colW = p.x - PAD - 44;
+  const copy = div("copy", document.body);
+  Object.assign(copy.style, { left: PAD + "px", width: colW + "px", zIndex: 5 });
+  const num = String(slide - 1).padStart(2, "0");
+  const tag = div("tag", copy, `<span class=num>${num}</span><span class=dot></span><span>${c.tag}</span>`);
+  const headline = div("headline", copy, c.headline.join("<br>"));
+  headline.style.marginTop = "30px";
+  const body = div("body", copy, c.body.replace(/\n/g, "<br>"));
+  body.style.marginTop = "26px";
+  // library: chips stack in their own column beside the quiz card
+  const chips = key === "library" ? div("chips column", document.body) : div("chips", copy);
+  if (key !== "library") chips.style.marginTop = "34px";
+  if (key === "tuner") {
+    INSTRUMENT_IDS.forEach((id, i) => {
+      const chip = div("chip", chips);
+      chip.appendChild(instrumentIcon(id, 34, "#00E676", "#16181A"));
+      const t = document.createElement("span");
+      t.textContent = INSTRUMENT_NAMES[lang][i];
+      chip.appendChild(t);
+    });
+  } else {
+    for (const label of c.chips) {
+      const chip = div("chip", chips);
+      div("dot", chip);
+      const t = document.createElement("span");
+      t.textContent = label;
+      chip.appendChild(t);
+    }
+  }
+
+  let card = null;
+  if (key === "library") {
+    // the chord quiz, cut from the real game screenshot (card at x 48-1158, y 1011-2205 of 1206x2622;
+    // its empty bottom strip is left out)
+    const [cx0, cy0, cx1, cy1] = [48, 1011, 1158, 2130];
+    const cw = 420, s = cw / (cx1 - cx0);
+    card = div("card", document.body);
+    Object.assign(card.style, { width: cw + "px", height: (cy1 - cy0) * s + "px", borderRadius: 40 * s * 1.0 + "px", zIndex: 6 });
+    const img = document.createElement("img");
+    img.src = `${SHOTS}/game_${lang}.png`;
+    Object.assign(img.style, { width: 1206 * s + "px", left: -cx0 * s + "px", top: -cy0 * s + "px" });
+    card.appendChild(img);
+    card.img = img;
+    card.h = (cy1 - cy0) * s; card.w = cw;
+  }
+
+  await Promise.all([document.fonts.ready, p.img.decode(), card ? card.img.decode() : null]);
+
+  const hs = fit(headline, colW, 70, 46);
+  const tagW = tag.scrollWidth;
+  const ch = copy.getBoundingClientRect().height;
+  let top;
+  if (card) {
+    // copy at the top of the column; below it the chips (left) and the quiz card, which overlaps
+    // the phone's left edge under its Prev/Next buttons, so none of them peeks out above it
+    top = ptop + 10;
+    const copyBottom = top + ch;
+    const chipsTop = copyBottom + 34;
+    Object.assign(chips.style, { left: PAD + "px", top: chipsTop + "px" });
+    const chipsRight = PAD + chips.getBoundingClientRect().width;
+    const buttonsBottom = ptop + p.bezel + 1630 * p.sw / 1206;
+    const cardTop = Math.max(copyBottom + 44, buttonsBottom);
+    let cw = card.w;
+    if (cardTop + card.h > H - 56) cw = Math.floor((H - 56 - cardTop) / (card.h / card.w));
+    const s = cw / card.w;
+    // the card reaches 45% of its width into the phone: its right edge then falls between the
+    // finger legend's items and the tab labels in every language (French legend still peeks a little)
+    const left = Math.max(p.x - cw * 0.45, chipsRight + 28);
+    Object.assign(card.style, {
+      left: left + "px", top: cardTop + "px", width: cw + "px", height: card.h * s + "px",
+      borderRadius: parseFloat(card.style.borderRadius) * s + "px",
+    });
+    const im = card.img;
+    for (const k of ["width", "left", "top"]) im.style[k] = parseFloat(im.style[k]) * s + "px";
+    document.body.dataset.fit = `headline=${hs} copyBottom=${copyBottom} chipsRight=${chipsRight} cardTop=${cardTop} cardW=${cw} cardLeft=${left}`;
+  } else {
+    top = Math.round(ptop + ph / 2 - ch / 2);
+    document.body.dataset.fit = `headline=${hs} copyH=${ch} tagW=${tagW}`;
+  }
+  copy.style.top = top + "px";
+}
+
+// Profile grid (3:4) crops 4:5 posts to the middle 1012 px: show it with guides=1.
+function guides() {
+  if (params.get("guides") !== "1") return;
+  const crop = (W - H * 3 / 4) / 2;
+  for (const x of [crop, W - crop]) { const g = div("guide", document.body); g.style.left = x + "px"; }
+}
+
+const RENDER = { 1: renderCover, 2: () => renderFeature("tuner", "tuner"), 3: () => renderFeature("metronome", "metronome"), 4: () => renderFeature("library", "chord") };
+RENDER[slide]().then(() => { guides(); document.title = "ready"; });
+</script>
+</body>
+</html>
