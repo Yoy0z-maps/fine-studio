@@ -1,7 +1,8 @@
 # Fine Studio Instagram captions
 Each post: 4 images in `<lang>/<lang>_1.png` … `_4.png` (1080×1350, 4:5), upload in order.
+Every caption is under 500 characters (the posting tool cuts at 500).
 
-## 한국어 (ko)
+## 한국어 (ko) · 450 chars
 
 ```
 기타 연습에 필요한 건 전부 여기에 🎸
@@ -24,30 +25,26 @@ Each post: 4 images in `<lang>/<lang>_1.png` … `_4.png` (1080×1350, 4:5), upl
 #기타튜너 #튜너 #메트로놈 #기타코드 #기타연습 #기타독학 #통기타 #일렉기타 #우쿨렐레 #베이스기타 #음악앱 #FineStudio
 ```
 
-## English (en)
+## English (en) · 475 chars
 
 ```
-Everything you need to practice guitar, in one app 🎸
-Tuner, metronome and chord library, all in Fine Studio. Swipe to see more 👉
+Everything you need to practice guitar, in one app 🎸 Swipe 👉
 
 🎯 Tuner
-Pluck a string and it detects which one you’re tuning, then shows how far off you are, down to the cent.
-Works with guitar, bass, ukulele, violin and cello, plus a chromatic mode.
+Finds the string and shows how far off you are, to the cent. Guitar, bass, ukulele, violin, cello + chromatic.
 
 ⏱ Metronome
-20–300 BPM, 8 time signatures and tap tempo.
-Feel every beat with sound, haptics and accents.
+20–300 BPM, 8 time signatures, tap tempo, haptics and accents.
 
 📚 Chords & Scales
-8,700+ chords and 99,000+ voicings, all with finger numbers, plus scale patterns.
-Lock them in with chord and scale quiz games (Levels 1–5).
+8,700+ chords and 99,000+ voicings with finger numbers, scales and quiz games.
 
 📲 Search “Fine Studio” on the App Store or Google Play.
 
-#guitartuner #tuner #metronome #guitarchords #guitarpractice #learnguitar #guitarist #acousticguitar #ukulele #bassguitar #musicapp #FineStudio
+#guitartuner #metronome #guitarchords #learnguitar #FineStudio
 ```
 
-## 日本語 (ja)
+## 日本語 (ja) · 456 chars
 
 ```
 ギター練習に必要なもの、ぜんぶここに。🎸
@@ -70,7 +67,7 @@ Lock them in with chord and scale quiz games (Levels 1–5).
 #ギターチューナー #チューナー #メトロノーム #ギターコード #ギター練習 #ギター初心者 #アコギ #エレキギター #ウクレレ #ベース #音楽アプリ #FineStudio
 ```
 
-## 简体中文 (zh)
+## 简体中文 (zh) · 350 chars
 
 ```
 练吉他需要的，这里全都有 🎸
@@ -93,48 +90,40 @@ Lock them in with chord and scale quiz games (Levels 1–5).
 #吉他调音器 #调音器 #节拍器 #吉他和弦 #吉他练习 #吉他自学 #民谣吉他 #电吉他 #尤克里里 #贝斯 #音乐App #FineStudio
 ```
 
-## Español (es)
+## Español (es) · 484 chars
 
 ```
-Todo lo que necesitas para practicar guitarra, en una sola app 🎸
-Afinador, metrónomo y biblioteca de acordes en Fine Studio. Desliza para ver más 👉
+Todo lo que necesitas para practicar guitarra, en una sola app 🎸 Desliza 👉
 
 🎯 Afinador
-Toca una cuerda: detecta cuál estás afinando y te muestra la desviación al cent.
-Para guitarra, bajo, ukelele, violín y violonchelo, con modo cromático.
+Detecta la cuerda y muestra la desviación al cent. Guitarra, bajo, ukelele, violín, violonchelo y modo cromático.
 
 ⏱ Metrónomo
-De 20 a 300 BPM, 8 compases y tap tempo.
-Siente cada pulso con sonido, vibración y acentos.
+20–300 BPM, 8 compases, tap tempo, vibración y acentos.
 
 📚 Acordes y escalas
-Más de 8700 acordes y 99 000 posiciones con la digitación indicada, además de patrones de escala.
-Memorízalos con juegos de preguntas de acordes y escalas (5 niveles).
+Más de 8700 acordes y 99 000 posiciones con digitación, escalas y quiz.
 
 📲 Busca «Fine Studio» en App Store o Google Play.
 
-#afinador #afinadordeguitarra #metronomo #acordesdeguitarra #guitarra #aprenderguitarra #guitarraacustica #guitarraelectrica #ukelele #bajo #appmusical #FineStudio
+#afinador #metronomo #acordesdeguitarra #aprenderguitarra #FineStudio
 ```
 
-## Français (fr)
+## Français (fr) · 484 chars
 
 ```
-Tout ce qu’il faut pour travailler la guitare, dans une seule app 🎸
-Accordeur, métronome et bibliothèque d’accords réunis dans Fine Studio. Faites défiler pour en voir plus 👉
+Tout ce qu’il faut pour travailler la guitare, en une seule app 🎸 Faites défiler 👉
 
 🎯 Accordeur
-Pincez une corde : l’accordeur reconnaît la corde jouée et affiche l’écart au cent près.
-Guitare, basse, ukulélé, violon et violoncelle, avec un mode chromatique.
+Détecte la corde et l’écart au cent près. Guitare, basse, ukulélé, violon, violoncelle + mode chromatique.
 
 ⏱ Métronome
-De 20 à 300 BPM, 8 mesures et tap tempo.
-Ressentez chaque temps grâce au son, à la vibration et aux accents.
+20–300 BPM, 8 mesures, tap tempo, vibration et accents.
 
 📚 Accords et gammes
-Plus de 8 700 accords et 99 000 positions avec doigtés numérotés, ainsi que des motifs de gammes.
-Mémorisez-les avec des quiz d’accords et de gammes (5 niveaux).
++ de 8 700 accords et 99 000 positions avec doigtés numérotés, gammes et quiz.
 
-📲 Recherchez « Fine Studio » sur l’App Store ou Google Play.
+📲 Cherchez « Fine Studio » sur l’App Store ou Google Play.
 
-#accordeur #accordeurguitare #metronome #accordsdeguitare #guitare #apprendrelaguitare #guitareacoustique #guitareelectrique #ukulele #basse #appmusique #FineStudio
+#accordeur #metronome #accordsdeguitare #FineStudio
 ```

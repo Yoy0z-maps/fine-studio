@@ -1,18 +1,14 @@
-Everything you need to practice guitar, in one app 🎸
-Tuner, metronome and chord library, all in Fine Studio. Swipe to see more 👉
+Everything you need to practice guitar, in one app 🎸 Swipe 👉
 
 🎯 Tuner
-Pluck a string and it detects which one you’re tuning, then shows how far off you are, down to the cent.
-Works with guitar, bass, ukulele, violin and cello, plus a chromatic mode.
+Finds the string and shows how far off you are, to the cent. Guitar, bass, ukulele, violin, cello + chromatic.
 
 ⏱ Metronome
-20–300 BPM, 8 time signatures and tap tempo.
-Feel every beat with sound, haptics and accents.
+20–300 BPM, 8 time signatures, tap tempo, haptics and accents.
 
 📚 Chords & Scales
-8,700+ chords and 99,000+ voicings, all with finger numbers, plus scale patterns.
-Lock them in with chord and scale quiz games (Levels 1–5).
+8,700+ chords and 99,000+ voicings with finger numbers, scales and quiz games.
 
 📲 Search “Fine Studio” on the App Store or Google Play.
 
-#guitartuner #tuner #metronome #guitarchords #guitarpractice #learnguitar #guitarist #acousticguitar #ukulele #bassguitar #musicapp #FineStudio
+#guitartuner #metronome #guitarchords #learnguitar #FineStudio
