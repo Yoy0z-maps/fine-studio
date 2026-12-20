@@ -1,5 +1,5 @@
 // node shoot.mjs <jobs.json>
-// jobs: [{ url, width, height, out, scale }]. Opens each page in headless Chrome, waits until the page sets
+// jobs: [{ url, width, height, out, scale, meta? }]. Opens each page in headless Chrome, waits until the page sets
 // document.title to "ready" (its layout script finished), then captures exactly width x height.
 import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
@@ -67,6 +67,14 @@ try {
       clip: { x: 0, y: 0, width: job.width, height: job.height, scale: 1 },
     });
     writeFileSync(job.out, Buffer.from(shot.data, "base64"));
+    if (job.meta) {
+      // Pages can hand data back (document.body.dataset.meta / .error), e.g. the shapes a chord post picked.
+      const m = await send("Runtime.evaluate", {
+        expression: "JSON.stringify({ meta: document.body.dataset.meta || null, error: document.body.dataset.error || null })",
+        returnByValue: true,
+      });
+      writeFileSync(job.meta, m.result.value);
+    }
     console.log(`${job.out.split("/").pop()} ${fit.result.value}`);
   }
 } finally {

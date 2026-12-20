@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  "Chord of the Day" carousel (1080x1440, 3:4: the profile grid shows it uncropped).
+  chord.html?root=C&suffix=maj7&no=1&slide=1      slides: 1 cover, 2..N+1 one shape each, N+2 cheat sheet
+  Optional: &shapes=1,3,10 (the app's voicing numbers, "3 / 34"), &count=5 (shapes to pick automatically).
+  Data: assets/data/chords/<root>/<suffix>.json, the files the app ships. Logic: chordkit.js.
+  Rendered by render_chord.py through shoot.mjs, which waits for document.title === "ready".
+-->
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../assets/fonts/pretendard/Pretendard-Regular.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../assets/fonts/pretendard/Pretendard-Medium.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../assets/fonts/pretendard/Pretendard-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 700; src: url("../../../assets/fonts/pretendard/Pretendard-Bold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 800; src: url("../../../assets/fonts/pretendard/Pretendard-ExtraBold.ttf"); }
+
+  :root {
+    --green: #00E676;
+    --bg: #0A0B0C;
+    --text: #FFFFFF;
+    --sub: #A3A9AE;
+    --dim: #6E7479;
+    --chip: #16181A;
+    --chip-line: #26292C;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    position: relative; overflow: hidden; width: 1080px; height: 1440px; background: var(--bg);
+    font-family: "Pretendard", sans-serif; color: var(--text);
+    -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+    font-variant-numeric: tabular-nums;
+  }
+  .abs { position: absolute; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  svg { display: block; overflow: visible; }
+
+  .topbar {
+    position: absolute; left: 72px; right: 72px; top: 72px; height: 44px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand span { font-weight: 700; font-size: 30px; letter-spacing: -0.6px; }
+  .page { font-weight: 600; font-size: 25px; color: var(--dim); letter-spacing: 1px; }
+  .page b { color: var(--text); font-weight: 600; }
+
+  .eyebrow { color: var(--green); font-weight: 700; font-size: 30px; letter-spacing: 5px; white-space: nowrap; }
+  .name { font-weight: 800; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+  .name .sfx { color: var(--green); }
+  .fullname { color: var(--sub); font-weight: 500; font-size: 44px; letter-spacing: -0.3px; white-space: nowrap; }
+
+  .tones { display: flex; gap: 26px; }
+  .tone { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .tone .ball {
+    width: 128px; height: 128px; border-radius: 64px; display: flex; align-items: center; justify-content: center;
+    background: var(--chip); box-shadow: inset 0 0 0 2px var(--chip-line);
+    font-weight: 700; font-size: 50px; letter-spacing: -1px;
+  }
+  .tone.root .ball { background: var(--green); color: #06140C; box-shadow: none; }
+  .tone .deg { font-weight: 600; font-size: 28px; color: var(--green); letter-spacing: 0.5px; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 12px; height: 50px; padding: 0 22px;
+    border-radius: 25px; background: rgba(0, 230, 118, 0.12); color: var(--green);
+    font-weight: 700; font-size: 26px; letter-spacing: 0.3px; white-space: nowrap;
+  }
+  .headline { font-weight: 800; font-size: 96px; line-height: 1.08; letter-spacing: -0.035em; white-space: nowrap; }
+  .headline .hl { color: var(--green); }
+  .sub { color: var(--sub); font-weight: 500; font-size: 32px; line-height: 1.4; letter-spacing: -0.2px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 24px;
+    border-radius: 28px; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--chip-line);
+    font-weight: 500; font-size: 26px; color: #E4E7E9; white-space: nowrap;
+  }
+  .chip .dot { width: 10px; height: 10px; border-radius: 5px; background: var(--green); flex: none; }
+
+  .tab { display: flex; gap: 14px; }
+  .tab .cell {
+    flex: 1; height: 120px; border-radius: 22px; background: var(--chip); box-shadow: inset 0 0 0 1.5px var(--chip-line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  }
+  .tab .str { font-weight: 600; font-size: 22px; color: var(--dim); letter-spacing: 1px; }
+  .tab .fret { font-weight: 700; font-size: 54px; letter-spacing: -1px; }
+  .tab .fret.mute { color: #FF5252; }
+  .tab .fret.open { color: var(--green); }
+
+  .legend { display: flex; gap: 34px; font-weight: 500; font-size: 25px; color: var(--sub); }
+  .legend span { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .legend i {
+    width: 34px; height: 34px; border-radius: 17px; display: inline-flex; align-items: center; justify-content: center;
+    font-style: normal; font-weight: 700; font-size: 19px; color: #fff; box-shadow: inset 0 0 0 2.5px #fff;
+  }
+
+  .cell-card {
+    position: absolute; border-radius: 28px; background: #111314; box-shadow: inset 0 0 0 1.5px #1F2224;
+  }
+  .cell-card .label { position: absolute; left: 26px; top: 22px; font-weight: 700; font-size: 27px; letter-spacing: -0.3px; white-space: nowrap; }
+  .cell-card .label b { color: var(--green); font-weight: 700; margin-right: 10px; }
+  .cell-card .tabline { position: absolute; right: 26px; top: 24px; font-weight: 600; font-size: 24px; color: var(--sub); letter-spacing: 2px; white-space: nowrap; }
+  .cta {
+    position: absolute; border-radius: 28px; background: linear-gradient(160deg, rgba(0,230,118,0.16), rgba(0,230,118,0.04));
+    box-shadow: inset 0 0 0 2px rgba(0, 230, 118, 0.55); padding: 30px 30px;
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  }
+  .cta .big { font-weight: 800; font-size: 40px; line-height: 1.15; letter-spacing: -0.6px; }
+  .cta .big .hl { color: var(--green); }
+  .cta .small { font-weight: 500; font-size: 24px; color: var(--sub); line-height: 1.35; }
+
+  .swipe { display: flex; align-items: center; gap: 16px; font-weight: 600; font-size: 30px; color: var(--text); white-space: nowrap; }
+  .swipe .dim { color: var(--dim); font-weight: 500; }
+</style>
+<script src="chordkit.js"></script>
+</head>
+<body>
+<script>
+const params = new URLSearchParams(location.search);
+const ROOT = params.get("root") || "C";
+const SUFFIX = params.get("suffix") || "maj7";
+const NO = Number(params.get("no") || 1);
+const SLIDE = Number(params.get("slide") || 1);
+const COUNT = Number(params.get("count") || 5);
+const SHAPES = (params.get("shapes") || "").split(",").map(Number).filter(Boolean);
+
+const W = 1080, H = 1440, PAD = 72;
+const GREEN = "#00E676";
+// The app's colors: types/chord.ts FINGER_COLORS and components/GuitarFretboard.tsx.
+const FINGER_COLORS = { 1: "#FF5722", 2: "#2196F3", 3: "#4CAF50", 4: "#9C27B0" };
+const WOOD = "#8B5A2B", NUT = "#D4A574", FRET = "#A0A0A0", STRING = "#C0C0C0", INLAY = "#5D4037";
+
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function div(cls, parent, html) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  if (html != null) d.innerHTML = html;
+  (parent || document.body).appendChild(d);
+  return d;
+}
+function place(node, x, y) { node.classList.add("abs"); node.style.left = x + "px"; node.style.top = y + "px"; return node; }
+function svgLayer() { return el("svg", { class: "layer", width: W, height: H, viewBox: `0 0 ${W} ${H}` }, document.body); }
+function text(parent, x, y, str, attrs) {
+  const t = el("text", { x, y, "font-family": "Pretendard", "text-anchor": "middle", ...attrs }, parent);
+  t.textContent = str;
+  return t;
+}
+// Shrink an element's font until it fits maxW.
+function fit(node, maxW, start, min) {
+  let size = start;
+  node.style.fontSize = size + "px";
+  while (node.scrollWidth > maxW && size > min) { size -= 2; node.style.fontSize = size + "px"; }
+  return size;
+}
+
+function loadChord(root, suffix) {
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", `../../../assets/data/chords/${encodeURIComponent(root)}/${encodeURIComponent(suffix)}.json`, false);
+  xhr.send();
+  return JSON.parse(xhr.responseText);
+}
+
+// The app icon's mark: the green tuning fork (U + dot).
+function forkGlyph(height, color = GREEN) {
+  const vb = [318, 200, 388, 620];
+  const svg = el("svg", { viewBox: vb.join(" "), height, width: (height * vb[2]) / vb[3] });
+  el("path", { d: "M379 263 V455 A132 132 0 0 0 643 455 V263", fill: "none", stroke: color, "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  el("line", { x1: 512, y1: 703, x2: 512, y2: 759, stroke: color, "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  return svg;
+}
+
+function topbar(right) {
+  const bar = div("topbar");
+  const brand = div("brand", bar);
+  brand.appendChild(forkGlyph(40));
+  const name = document.createElement("span");
+  name.textContent = "Fine Studio";
+  brand.appendChild(name);
+  div("page", bar, right);
+}
+
+function glow(cx, cy, rx, ry, alpha) {
+  const d = div("layer");
+  d.style.background = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, rgba(0,230,118,${alpha}) 0%, rgba(0,230,118,${alpha * 0.4}) 42%, rgba(0,230,118,0) 100%)`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The app's chord diagram (components/GuitarFretboard.tsx) at any size: s = gap / 32 scales every
+// measure of the original. High E on top, frets left to right, X / O left of the nut.
+// ---------------------------------------------------------------------------------------------
+function fretboard(svg, p, { x, y, boardW, gap, notes = false }) {
+  const s = gap / 32;
+  const g = el("g", {}, svg);
+  const lo = p.lo || 1, hi = p.hi || 5;
+  const baseFret = lo > 4 ? lo : 1;
+  const fretCount = Math.max(5, hi - baseFret + 1);
+  const fretW = boardW / fretCount;
+  const top = y + 24 * s + 8 * s;
+  const boardH = gap * 5 + 16 * s;
+  const sy = (i) => top + 8 * s + i * gap; // i = 0 high E … 5 low E
+  const fx = (fret) => x + (fret - baseFret + 0.5) * fretW;
+
+  for (let i = 0; i < fretCount; i++) {
+    text(g, x + (i + 0.5) * fretW, y + 16 * s, String(baseFret + i), { "font-size": 12 * s, "font-weight": 600, fill: "#888" });
+  }
+  el("rect", { x, y: top, width: boardW, height: boardH, rx: 4 * s, fill: WOOD }, g);
+  for (let i = 0; i <= fretCount; i++) {
+    const nut = i === 0 && baseFret === 1;
+    el("line", { x1: x + i * fretW, x2: x + i * fretW, y1: top, y2: top + boardH, stroke: nut ? NUT : FRET, "stroke-width": (nut ? 8 : 3) * s }, g);
+  }
+  for (let i = 0; i < 6; i++) {
+    el("line", { x1: x, x2: x + boardW, y1: sy(i), y2: sy(i), stroke: STRING, "stroke-width": (1 + i * 0.4) * s }, g);
+  }
+  for (const m of [3, 5, 7, 9, 12]) {
+    if (m < baseFret || m >= baseFret + fretCount) continue;
+    const cy = sy(2.5);
+    if (m === 12) {
+      el("circle", { cx: fx(m), cy: cy - 20 * s, r: 5 * s, fill: INLAY, opacity: 0.5 }, g);
+      el("circle", { cx: fx(m), cy: cy + 20 * s, r: 5 * s, fill: INLAY, opacity: 0.5 }, g);
+    } else el("circle", { cx: fx(m), cy, r: 6 * s, fill: INLAY, opacity: 0.5 }, g);
+  }
+  p.frets.forEach((f, si) => {
+    const yy = sy(5 - si);
+    if (f === -1) text(g, x - 14 * s, yy + 5 * s, "X", { "font-size": 14 * s, "font-weight": 700, fill: "#FF5252" });
+    else if (f === 0) el("circle", { cx: x - 14 * s, cy: yy, r: 8 * s, fill: "none", stroke: GREEN, "stroke-width": 2 * s }, g);
+  });
+  p.frets.forEach((f, si) => {
+    if (f <= 0) return;
+    const finger = p.fingers[si] || 0;
+    const cx = fx(f), cy = sy(5 - si);
+    el("circle", { cx, cy, r: 12 * s, fill: finger ? FINGER_COLORS[finger] : GREEN, stroke: "#fff", "stroke-width": 2 * s }, g);
+    if (finger) text(g, cx, cy + 4.3 * s, String(finger), { "font-size": 12 * s, "font-weight": 700, fill: "#fff" });
+  });
+  for (const b of p.barres) {
+    const strs = p.frets.map((f, i) => (f === b ? i : -1)).filter((i) => i >= 0);
+    if (strs.length < 2) continue;
+    const yTop = sy(5 - Math.max(...strs)), yBot = sy(5 - Math.min(...strs));
+    el("rect", { x: fx(b) - 14 * s, y: yTop - 8 * s, width: 28 * s, height: yBot - yTop + 16 * s, rx: 8 * s, fill: FINGER_COLORS[1], opacity: 0.6 }, g);
+  }
+  if (notes) {
+    // The note each string sounds, right of the board: name and its degree in the chord.
+    p.notes.forEach((n, si) => {
+      if (!n) return;
+      const yy = sy(5 - si);
+      const t = el("text", { x: x + boardW + 30, y: yy + 12, "font-family": "Pretendard", "font-size": 34, "font-weight": 700, fill: "#fff" }, g);
+      t.textContent = n.note;
+      const d = el("tspan", { dx: 10, "font-size": 24, "font-weight": 600, fill: GREEN }, t);
+      d.textContent = n.degree === "1" ? "R" : n.degree;
+    });
+  }
+  return { top, bottom: top + boardH, boardH };
+}
+
+// The whole neck, frets 0-15: every note the picked shapes use, and a numbered bracket under each shape.
+function neckMap(svg, info, { x, y, w, gap, highlight = null, brackets = true }) {
+  const g = el("g", {}, svg);
+  const openW = 46, frets = 15;
+  const fw = (w - openW) / frets;
+  const bx = x + openW;
+  const sy = (i) => y + 10 + i * gap;
+  const bh = gap * 5 + 20;
+  const fx = (f) => (f === 0 ? x + openW / 2 - 4 : bx + (f - 0.5) * fw);
+  el("rect", { x: bx, y, width: w - openW, height: bh, rx: 6, fill: WOOD, opacity: highlight == null ? 1 : 0.55 }, g);
+  for (let i = 0; i <= frets; i++) {
+    el("line", { x1: bx + i * fw, x2: bx + i * fw, y1: y, y2: y + bh, stroke: i === 0 ? NUT : FRET, "stroke-width": i === 0 ? 7 : 2.2 }, g);
+  }
+  for (let i = 0; i < 6; i++) el("line", { x1: bx, x2: x + w, y1: sy(i), y2: sy(i), stroke: STRING, "stroke-width": 1 + i * 0.35 }, g);
+  for (const m of [3, 5, 7, 9, 12, 15]) {
+    text(g, bx + (m - 0.5) * fw, y + bh + 36, String(m), { "font-size": 24, "font-weight": 600, fill: "#6E7479" });
+  }
+  const shapes = highlight == null ? info.shapes : [info.shapes[highlight]];
+  if (highlight != null) {
+    const p = shapes[0];
+    const a = p.anchor === 0 ? 0 : p.lo;
+    const x0 = a === 0 ? x - 6 : bx + (a - 1) * fw;
+    const x1 = bx + p.hi * fw;
+    el("rect", { x: x0, y: y - 8, width: x1 - x0, height: bh + 16, rx: 12, fill: "none", stroke: GREEN, "stroke-width": 4 }, g);
+  }
+  const seen = new Set();
+  for (const p of shapes) {
+    p.frets.forEach((f, si) => {
+      if (f < 0) return;
+      const k = f + ":" + si;
+      if (seen.has(k)) return;
+      seen.add(k);
+      const root = p.notes[si] && p.notes[si].degree === "1";
+      el("circle", { cx: fx(f), cy: sy(5 - si), r: root ? 11 : 9, fill: root ? GREEN : "#fff", stroke: root ? "none" : "#2a2a2a", "stroke-width": 1.5 }, g);
+    });
+  }
+  if (!brackets) return y + bh;
+  // Brackets: alternate two rows so neighbouring shapes that share a fret don't collide.
+  const rowY = [y + bh + 70, y + bh + 122];
+  info.shapes.forEach((p, i) => {
+    const a = p.anchor === 0 ? 0 : p.lo;
+    const x0 = (a === 0 ? x + 6 : bx + (a - 1) * fw + 6);
+    const x1 = bx + p.hi * fw - 6;
+    const ry = rowY[i % 2];
+    el("path", { d: `M${x0} ${ry - 12} V${ry} H${x1} V${ry - 12}`, fill: "none", stroke: GREEN, "stroke-width": 3.5, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 }, g);
+    const cx = (x0 + x1) / 2;
+    el("circle", { cx, cy: ry, r: 19, fill: "#0A0B0C", stroke: GREEN, "stroke-width": 3.5 }, g);
+    text(g, cx, ry + 8, String(i + 1), { "font-size": 23, "font-weight": 700, fill: GREEN });
+  });
+  return rowY[1] + 20;
+}
+
+function nameHTML(info) {
+  return `${info.root}<span class="sfx">${info.show}</span>`;
+}
+const posText = (p) => p.tab.join(" ");
+const tabCompact = (p) => (p.frets.some((f) => f > 9) ? p.tab.join("-") : p.tab.join(""));
+
+// ---------------------------------------------------------------------------------------------
+async function main() {
+  const info = ChordKit.chordInfo(loadChord(ROOT, SUFFIX), { count: COUNT, shapes: SHAPES });
+  const N = info.shapes.length;
+  const TOTAL = N + 2;
+  const noStr = "No." + String(NO).padStart(3, "0");
+  document.body.dataset.meta = JSON.stringify({
+    name: info.name, fullName: info.fullName, total: info.total, slides: TOTAL,
+    tones: info.tones.map((t) => ({ note: t.note, degree: t.degree })),
+    shapes: info.shapes.map((p) => ({ number: p.index + 1, title: p.title, tab: tabCompact(p), lo: p.lo, openPos: p.open && p.hi <= 4 })),
+  });
+
+  if (SLIDE === 1) cover(info, noStr, N);
+  else if (SLIDE <= N + 1) shapeSlide(info, SLIDE - 2, TOTAL);
+  else cheatSheet(info, TOTAL);
+
+  await document.fonts.ready;
+  for (const n of document.querySelectorAll("[data-fit]")) {
+    const [maxW, start, min] = n.dataset.fit.split(",").map(Number);
+    fit(n, maxW, start, min);
+  }
+  document.title = "ready";
+}
+
+function cover(info, noStr, N) {
+  topbar(`<b>${noStr}</b>`);
+  glow(W / 2, 420, 760, 420, 0.16);
+
+  place(div("eyebrow", null, "CHORD OF THE DAY"), PAD, 200);
+  const name = place(div("name", null, nameHTML(info)), PAD - 8, 262);
+  name.dataset.fit = `${W - PAD * 2 + 8},300,150`;
+  place(div("fullname", null, info.fullName), PAD, 590);
+
+  const tones = place(div("tones"), PAD, 690);
+  for (const t of info.tones) {
+    const d = div("tone" + (t.degree === "1" ? " root" : ""), tones);
+    div("ball", d, t.note);
+    div("deg", d, t.degree === "1" ? "R" : t.degree);
+  }
+  // Six tones (13th chords) need a smaller row.
+  if (info.tones.length > 5) tones.style.transform = `scale(${5.4 / info.tones.length})`, tones.style.transformOrigin = "0 0";
+
+  place(div("sub", null, `${N} shapes across the neck`), PAD, 922).style.color = "#fff";
+  const svg = svgLayer();
+  neckMap(svg, info, { x: PAD, y: 986, w: W - PAD * 2, gap: 26 });
+
+  const sw = place(div("swipe", null, `<span class="dim">${info.total} voicings in the app</span>`), PAD, 1322);
+  const sw2 = place(div("swipe", null, `Swipe`), 0, 1322);
+  sw2.style.left = "auto"; sw2.style.right = PAD + "px";
+  const arrow = el("svg", { width: 40, height: 24, viewBox: "0 0 40 24" }, sw2);
+  el("path", { d: "M2 12 H36 M26 2 L37 12 L26 22", fill: "none", stroke: GREEN, "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" }, arrow);
+}
+
+function shapeSlide(info, i, TOTAL) {
+  const p = info.shapes[i];
+  topbar(`<b>${i + 2}</b> / ${TOTAL}`);
+  glow(W / 2, 760, 700, 380, 0.1);
+
+  place(div("tag", null, `Shape ${i + 1} of ${info.shapes.length}`), PAD, 182);
+  const hl = place(div("headline", null, `${nameHTML(info).replace('class="sfx"', 'class="sfx" style="color:#fff"')}<br><span class="hl">${p.title}</span>`), PAD - 4, 262);
+  hl.dataset.fit = `${W - PAD * 2},96,60`;
+
+  const svg = svgLayer();
+  const gap = 74;
+  const fb = fretboard(svg, p, { x: PAD + 50, y: 500, boardW: W - PAD * 2 - 50 - 150, gap, notes: true });
+
+  const tab = place(div("tab"), PAD, fb.bottom + 40);
+  tab.style.width = W - PAD * 2 + "px";
+  p.tab.forEach((f, si) => {
+    const c = div("cell", tab);
+    div("str", c, ChordKit.STRING_NAMES[si]);
+    div("fret" + (f === "x" ? " mute" : f === "0" ? " open" : ""), c, f === "x" ? "×" : f);
+  });
+
+  const chips = place(div("chips"), PAD, fb.bottom + 40 + 120 + 32);
+  const bassWord = p.bassTone.degree === "1" ? `Root on ${ChordKit.ordinal(p.bassString)} string` : `${ChordKit.DEGREE_WORD(p.bassTone.degree)} in the bass`;
+  const chipTexts = [bassWord];
+  if (p.barres.length) chipTexts.push("Barre");
+  if (p.strings < 6) chipTexts.push(`${p.strings} strings`);
+  chipTexts.push(`Voicing ${p.index + 1} / ${info.total}`);
+  for (const t of chipTexts) div("chip", chips, `<span class="dot"></span>${t}`);
+
+  const legend = place(div("legend"), PAD, 1300);
+  ["Index", "Middle", "Ring", "Pinky"].forEach((n, k) => {
+    legend.insertAdjacentHTML("beforeend", `<span><i style="background:${FINGER_COLORS[k + 1]}">${k + 1}</i>${n}</span>`);
+  });
+}
+
+function cheatSheet(info, TOTAL) {
+  topbar(`<b>${TOTAL}</b> / ${TOTAL}`);
+  glow(W / 2, 300, 700, 300, 0.12);
+  const N = info.shapes.length;
+  const hl = place(div("headline", null, `${N} ways to play<br><span class="hl">${info.name}</span>`), PAD - 4, 176);
+  hl.style.fontSize = "84px";
+  hl.dataset.fit = `${W - PAD * 2},84,56`;
+  place(div("sub", null, "Save this for your next practice session."), PAD, 384);
+
+  const svg = svgLayer();
+  svg.style.zIndex = 5; // above the cards' backgrounds
+  const cells = N + 1;
+  const cols = 2, rows = Math.ceil(cells / cols);
+  const gx = 24, gy = 24;
+  const top = 452, bottom = H - 72;
+  const cw = (W - PAD * 2 - gx) / cols;
+  const ch = (bottom - top - gy * (rows - 1)) / rows;
+  info.shapes.forEach((p, i) => {
+    const cx = PAD + (i % cols) * (cw + gx);
+    const cy = top + Math.floor(i / cols) * (ch + gy);
+    const card = place(div("cell-card"), cx, cy);
+    Object.assign(card.style, { width: cw + "px", height: ch + "px" });
+    div("label", card, `<b>${i + 1}</b>${p.title}`);
+    div("tabline", card, posText(p));
+    // Diagram height is 6.5 gaps (fret numbers + 5 string gaps + margins); fill the card below the label.
+    const gap = Math.min(34, (ch - 66 - 22) / 6.5);
+    const s = gap / 32;
+    const boardW = cw - 26 * 2 - 24 * s;
+    const diagH = gap * 6.5;
+    const yTop = cy + 66 + (ch - 66 - 18 - diagH) / 2;
+    fretboard(svg, p, { x: cx + 26 + 24 * s, y: yTop, boardW, gap });
+  });
+  // Last cell: where to find the rest.
+  const i = N;
+  const cx = PAD + (i % cols) * (cw + gx);
+  const cy = top + Math.floor(i / cols) * (ch + gy);
+  const cta = place(div("cta"), cx, cy);
+  Object.assign(cta.style, { width: (i % cols === 0 ? W - PAD * 2 : cw) + "px", height: ch + "px" });
+  cta.appendChild(forkGlyph(54));
+  div("big", cta, `All ${info.total} voicings<br>in <span class="hl">Fine Studio</span>`);
+  div("small", cta, "Search “Fine Studio” on the<br>App Store or Google Play");
+}
+
+main().catch((e) => { document.body.dataset.error = String(e && e.stack || e); document.title = "ready"; });
+</script>
+</body>
+</html>

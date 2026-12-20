@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--
+  Profile-grid banner: one 3240x1440 picture posted as three 1080x1440 (3:4) posts that line up as one
+  row of the profile grid. Nothing but the background crosses a tile edge, so each post also stands alone.
+  banner.html (&guides=1 shows the tile edges). Rendered by render_banner.py through shoot.mjs.
+-->
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../../assets/fonts/pretendard/Pretendard-Regular.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../../assets/fonts/pretendard/Pretendard-Medium.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../../assets/fonts/pretendard/Pretendard-SemiBold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 700; src: url("../../../assets/fonts/pretendard/Pretendard-Bold.ttf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 800; src: url("../../../assets/fonts/pretendard/Pretendard-ExtraBold.ttf"); }
+  :root { --green: #00E676; --bg: #0A0B0C; --sub: #A3A9AE; --dim: #6E7479; --chip: #16181A; --chip-line: #26292C; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    position: relative; overflow: hidden; width: 3240px; height: 1440px; background: var(--bg);
+    font-family: "Pretendard", sans-serif; color: #fff;
+    -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+  }
+  .abs { position: absolute; }
+  .layer { position: absolute; inset: 0; pointer-events: none; }
+  svg { display: block; overflow: visible; }
+
+  .wordmark { font-weight: 800; font-size: 150px; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
+  .tagline { font-weight: 700; font-size: 74px; line-height: 1.16; letter-spacing: -0.03em; white-space: nowrap; }
+  .tagline .hl { color: var(--green); }
+  .chips { display: flex; gap: 16px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 14px; height: 72px; padding: 0 30px;
+    border-radius: 36px; background: var(--chip); box-shadow: inset 0 0 0 2px var(--chip-line);
+    font-weight: 600; font-size: 32px; color: #E4E7E9; white-space: nowrap;
+  }
+  .chip .dot { width: 12px; height: 12px; border-radius: 6px; background: var(--green); }
+
+  .stat { display: flex; flex-direction: column; gap: 8px; }
+  .stat .k { color: var(--green); font-weight: 700; font-size: 30px; letter-spacing: 4px; }
+  .stat .v { font-weight: 800; font-size: 104px; line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
+  .stat .d { color: var(--sub); font-weight: 500; font-size: 36px; letter-spacing: -0.3px; white-space: nowrap; }
+  .rule { height: 2px; background: #1E2123; }
+
+  .store {
+    display: inline-flex; align-items: center; gap: 18px; height: 92px; padding: 0 40px;
+    border-radius: 46px; background: var(--green); color: #06140C;
+    font-weight: 800; font-size: 36px; letter-spacing: -0.3px; white-space: nowrap;
+  }
+  .store small { font-weight: 600; font-size: 30px; opacity: 0.75; }
+
+  .phone {
+    position: absolute;
+    background: linear-gradient(145deg, #63676b 0%, #2c2f32 20%, #1b1d1f 50%, #2e3134 80%, #5d6165 100%);
+    box-shadow: 0 0 0 2px #0c0d0e inset, 0 40px 120px rgba(0, 0, 0, 0.7);
+  }
+  .phone .btn { position: absolute; width: 6px; border-radius: 3px; background: linear-gradient(90deg, #4a4e52, #2a2c2f); }
+  .phone .screen { position: relative; overflow: hidden; background: #000; box-shadow: 0 0 0 2px #000; }
+  .phone .screen img { display: block; width: 100%; height: auto; }
+  .phone .island { position: absolute; left: 50%; transform: translateX(-50%); background: #000; border-radius: 999px; }
+  .guide { position: absolute; top: 0; bottom: 0; width: 0; outline: 3px dashed rgba(255, 0, 255, 0.9); z-index: 99; }
+</style>
+</head>
+<body>
+<script>
+const params = new URLSearchParams(location.search);
+const W = 3240, H = 1440, T = 1080;
+const GREEN = "#00E676";
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const node = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) node.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function div(cls, parent, html) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  if (html != null) d.innerHTML = html;
+  (parent || document.body).appendChild(d);
+  return d;
+}
+function place(node, x, y) { node.classList.add("abs"); node.style.left = x + "px"; node.style.top = y + "px"; return node; }
+function forkGlyph(height) {
+  const vb = [318, 200, 388, 620];
+  const svg = el("svg", { viewBox: vb.join(" "), height, width: (height * vb[2]) / vb[3] });
+  el("path", { d: "M379 263 V455 A132 132 0 0 0 643 455 V263", fill: "none", stroke: GREEN, "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  el("line", { x1: 512, y1: 703, x2: 512, y2: 759, stroke: GREEN, "stroke-width": 86, "stroke-linecap": "round" }, svg);
+  return svg;
+}
+function glow(cx, cy, rx, ry, alpha) {
+  const d = div("layer");
+  d.style.background = `radial-gradient(${rx}px ${ry}px at ${cx}px ${cy}px, rgba(0,230,118,${alpha}) 0%, rgba(0,230,118,${alpha * 0.4}) 42%, rgba(0,230,118,0) 100%)`;
+}
+// An iPhone frame around a real 1206x2622 simulator screenshot (same as insta.html).
+function phone(src, outerW, left, top) {
+  const bezel = Math.round(outerW * 0.027);
+  const sw = outerW - bezel * 2;
+  const sh = Math.round(sw * 2622 / 1206);
+  const screenR = sw * 0.137;
+  const p = div("phone");
+  Object.assign(p.style, {
+    left: left + "px", top: top + "px", width: outerW + "px", height: sh + bezel * 2 + "px",
+    padding: bezel + "px", borderRadius: screenR + bezel + "px", zIndex: 3,
+  });
+  const btn = (side, y, h) => {
+    const b = div("btn", p);
+    Object.assign(b.style, { top: y * outerW + "px", height: h * outerW + "px", [side]: "-5px" });
+  };
+  btn("left", 0.43, 0.075); btn("left", 0.58, 0.13); btn("left", 0.75, 0.13); btn("right", 0.66, 0.2);
+  const screen = div("screen", p);
+  screen.style.borderRadius = screenR + "px";
+  screen.style.height = sh + "px";
+  const img = document.createElement("img");
+  img.src = `shots/${src}_en.png`;
+  screen.appendChild(img);
+  const island = div("island", screen);
+  Object.assign(island.style, { width: sw * 0.318 + "px", height: sw * 0.095 + "px", top: sw * 0.032 + "px" });
+  return { el: p, img, h: sh + bezel * 2 };
+}
+
+async function main() {
+  // Background, continuous across the three tiles: a green glow behind the phone and a guitar neck
+  // (six strings and fret wires) running the full width.
+  glow(1620, 700, 1100, 760, 0.2);
+  glow(380, 1240, 700, 420, 0.07);
+  glow(2860, 1240, 700, 420, 0.07);
+  const bg = el("svg", { class: "layer", width: W, height: H, viewBox: `0 0 ${W} ${H}` }, document.body);
+  const neckTop = 1186, gap = 26;
+  for (let x = 90; x < W; x += 216) {
+    el("line", { x1: x, x2: x, y1: neckTop - 14, y2: neckTop + gap * 5 + 14, stroke: "#fff", "stroke-opacity": 0.06, "stroke-width": 4 }, bg);
+  }
+  for (let i = 0; i < 6; i++) {
+    el("line", { x1: 0, x2: W, y1: neckTop + i * gap, y2: neckTop + i * gap, stroke: "#fff", "stroke-opacity": 0.1 + i * 0.012, "stroke-width": 1.6 + i * 0.7 }, bg);
+  }
+
+  // Tile 1: who we are.
+  const t1 = place(div(""), 110, 0);
+  t1.appendChild(forkGlyph(250));
+  const word = place(div("wordmark", null, "Fine Studio"), 110, 0);
+  const tag = place(div("tagline", null, `Everything you need<br>to <span class="hl">practice guitar</span>`), 112, 0);
+  const chips = place(div("chips"), 112, 0);
+  for (const t of ["Tuner", "Metronome", "Chords"]) div("chip", chips, `<span class="dot"></span>${t}`);
+
+  // Tile 2: the app itself.
+  const pw = 556;
+  const ph = phone("tuner", pw, T + (T - pw) / 2, 0);
+
+  // Tile 3: what's inside, and where to get it.
+  const x3 = 2 * T + 110;
+  const stats = [
+    ["TUNER", "To the cent", "Guitar, bass, ukulele, violin, cello"],
+    ["METRONOME", "20–300 BPM", "Tap tempo · 8 time signatures"],
+    ["CHORDS", "8,700+", "Chords with 99,000+ voicings"],
+  ];
+  const statEls = stats.map(([k, v, d]) => {
+    const s = place(div("stat"), x3, 0);
+    div("k", s, k); div("v", s, v); div("d", s, d);
+    return s;
+  });
+  const rules = [0, 1].map(() => { const r = place(div("rule"), x3, 0); r.style.width = T - 220 + "px"; return r; });
+  const store = place(div("store", null, `Search “Fine Studio” <small>App Store · Google Play</small>`), x3, 0);
+
+  await Promise.all([document.fonts.ready, ph.img.decode()]);
+
+  // Vertical layout, each tile centred on the same band.
+  const midTop = (H - ph.h) / 2 - 40;
+  ph.el.style.top = midTop + "px";
+
+  const g1 = 250, wordH = 150, tagH = tag.offsetHeight, chipH = 72;
+  const block1 = g1 + 56 + wordH + 44 + tagH + 64 + chipH;
+  let y = (H - block1) / 2 - 70;
+  t1.style.top = y + "px"; y += g1 + 56;
+  word.style.top = y + "px"; y += wordH + 44;
+  tag.style.top = y + "px"; y += tagH + 64;
+  chips.style.top = y + "px";
+
+  const heights = statEls.map((s) => s.offsetHeight);
+  const sGap = 46;
+  const block3 = heights.reduce((a, b) => a + b, 0) + sGap * 4 + 2 * 2 + 72 + 92;
+  y = (H - block3) / 2 - 70;
+  statEls.forEach((s, i) => {
+    s.style.top = y + "px"; y += heights[i] + sGap;
+    if (i < 2) { rules[i].style.top = y + "px"; y += 2 + sGap; }
+  });
+  store.style.top = y + 26 + "px";
+
+  document.body.dataset.fit = JSON.stringify({
+    tile1: [110 + word.offsetWidth, 112 + tag.offsetWidth, 112 + chips.offsetWidth],
+    tile3: [Math.max(...statEls.map((s) => s.offsetWidth)) + 110, store.offsetWidth + 110],
+    phoneTop: midTop, phoneBottom: midTop + ph.h,
+  });
+
+  if (params.get("guides")) for (const x of [T, 2 * T]) { const g = div("guide"); g.style.left = x + "px"; }
+  document.title = "ready";
+}
+main();
+</script>
+</body>
+</html>
