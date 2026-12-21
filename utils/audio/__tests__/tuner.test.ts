@@ -99,3 +99,75 @@ describe("TunerEngine chromatic mode", () => {
     expect(reading.octave).toBe(2);
   });
 });
+
+describe("signal quality and lock timing", () => {
+  const steady = { rms: 0.01, decay: 1 };
+
+  it("expires an unpitched signal above the silence threshold", () => {
+    const { engine, clock } = setup();
+    expect(feed(engine, clock, 110, 30, steady).locked).toBe(true);
+    expect(feed(engine, clock, null, 1, steady).locked).toBe(true);
+    expect(feed(engine, clock, null, 5, steady).locked).toBe(false);
+    expect(feed(engine, clock, null, 10, steady).hz).toBeUndefined();
+  });
+
+  it("does not move the needle or keep a lock on weak detections", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 30, steady);
+    const weak = feed(engine, clock, 112, 10, { ...steady, clarity: 0.5 });
+    expect(weak.locked).toBe(false);
+    expect(weak.cents).toBeCloseTo(0);
+  });
+
+  it("does not accumulate lock time during missing detections", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 15, steady);
+    feed(engine, clock, null, 50, steady);
+    expect(feed(engine, clock, 110, 2, steady).locked).toBe(false);
+    expect(feed(engine, clock, 110, 20, steady).locked).toBe(true);
+  });
+
+  it("requires adjacent candidates and never confirms the old string during a jump", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 23, steady);
+    expect(feed(engine, clock, 146.83, 1, steady).locked).toBe(false);
+    feed(engine, clock, null, 2, steady);
+    expect(feed(engine, clock, 146.83, 1, steady).note).toBe("A");
+    expect(feed(engine, clock, 146.83, 1, steady).note).toBe("D");
+  });
+
+  it("discards an unconfirmed note after a stream gap", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 1, steady);
+    clock.now += 600;
+    expect(feed(engine, clock, 110, 1, steady).hz).toBeUndefined();
+  });
+
+  it("requalifies after a new attack, beyond the initial transient", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 30, steady);
+    expect(feed(engine, clock, 110, 21, { rms: 0.1, decay: 1 }).locked).toBe(false);
+    expect(feed(engine, clock, 110, 5, { rms: 0.1, decay: 1 }).locked).toBe(true);
+  });
+
+  it("rejects near-floor detections, follows a decaying string and adapts back to quiet", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, null, 80, steady);
+    const faint = { rms: 0.012, decay: 1, clarity: 0.8 };
+    expect(feed(engine, clock, 110, 30, faint).hz).toBeUndefined();
+    expect(feed(engine, clock, 110, 30, { rms: 0.04, decay: 1 }).locked).toBe(true);
+    expect(feed(engine, clock, 110, 10, faint).locked).toBe(true);
+    feed(engine, clock, null, 25, { rms: 0.0005, decay: 1 });
+    expect(feed(engine, clock, 110, 30, { rms: 0.003, decay: 1, clarity: 0.8 }).locked).toBe(true);
+  });
+
+  it("rejects a one-hop spike but follows a sustained 30-cent step", () => {
+    const { engine, clock } = setup();
+    feed(engine, clock, 110, 30, steady);
+    const sharp = 110 * 2 ** (30 / 1200);
+    const spike = feed(engine, clock, sharp, 1, steady);
+    expect(spike.cents).toBeCloseTo(0);
+    expect(spike.locked).toBe(false);
+    expect(feed(engine, clock, sharp, 3, steady).cents).toBeGreaterThan(27);
+  });
+});

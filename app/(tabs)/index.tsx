@@ -30,7 +30,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
-  withTiming,
 } from "react-native-reanimated";
 import Svg, { Path, Circle, Line, Text as SvgText } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -41,7 +40,7 @@ type Info = Omit<TunerReading, "targetHz">;
 // ===== DSP params (detection itself runs natively in expo-pcm-stream) =====
 const HOP = 1024;
 const MAX_CENTS_UI = 50;
-const UI_INTERVAL = 50;
+const NUMBER_INTERVAL_MS = 80;
 // A stream that failed to start or stopped on its own is retried after this long, doubling with
 // each failure in a row up to RETRY_MAX_MS.
 const RETRY_MS = 1000;
@@ -51,7 +50,7 @@ const RETRY_MAX_MS = 5000;
 // cents are what tuning is about, and on a linear scale 1 cent is under a degree.
 const GAUGE_EXPONENT = 0.6; // 1 cent -> 4.3 deg, 3 cents -> 8.3 deg, 10 -> 17 deg, 50 -> 45 deg
 const GAUGE_TICKS = [-50, -40, -30, -20, -10, -5, 0, 5, 10, 20, 30, 40, 50];
-const NEEDLE_SPRING = { damping: 15, stiffness: 100 };
+const NEEDLE_SPRING = { damping: 26, stiffness: 220, overshootClamping: true };
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const BASE_GAUGE_SIZE = Math.min(SCREEN_WIDTH - 48, 320);
@@ -164,7 +163,6 @@ export default function TunerScreen() {
   // Animation values
   const needleRotation = useSharedValue(0);
   const noteScale = useSharedValue(1);
-  const lockedProgress = useSharedValue(0);
 
   // ===== Detection state =====
   const engineRef = useRef<TunerEngine | null>(null);
@@ -178,8 +176,7 @@ export default function TunerScreen() {
   const tuningProgressRef = useRef({ tuned: new Set<number>(), total: instrument.strings.length });
 
   // ===== Performance refs =====
-  const lastUiUpdateRef = useRef(0);
-  const pendingInfoRef = useRef<TunerReading>(EMPTY_INFO);
+  const lastUiUpdateRef = useRef(-Infinity);
   const shownInfoRef = useRef<Info>(EMPTY_INFO);
   const needleAngleRef = useRef(0);
 
@@ -197,7 +194,6 @@ export default function TunerScreen() {
   );
 
   const resetDisplay = useCallback(() => {
-    pendingInfoRef.current = EMPTY_INFO;
     shownInfoRef.current = EMPTY_INFO;
     setInfo(EMPTY_INFO);
     setNeedle(0);
@@ -222,13 +218,11 @@ export default function TunerScreen() {
   // Locked state animation (the needle is driven directly from the pitch events)
   useEffect(() => {
     if (info.locked) {
-      lockedProgress.value = withTiming(1, { duration: 200 });
       noteScale.value = withSpring(1.1, { damping: 10 });
     } else {
-      lockedProgress.value = withTiming(0, { duration: 200 });
       noteScale.value = withSpring(1, { damping: 10 });
     }
-  }, [info.locked]);
+  }, [info.locked, noteScale]);
 
   useFocusEffect(
     useCallback(() => {
@@ -239,12 +233,20 @@ export default function TunerScreen() {
       }
       tuningProgressRef.current.tuned.clear();
 
-      const maybeUpdateUi = (now: number) => {
-        if (now - lastUiUpdateRef.current < UI_INTERVAL) return;
+      const updateDisplay = (reading: TunerReading, now: number) => {
+        setNeedle(reading.cents ?? 0);
+        const shown = shownInfoRef.current;
+        // Always show a change of target, loss of signal or lock immediately.
+        if (
+          now - lastUiUpdateRef.current < NUMBER_INTERVAL_MS &&
+          shown.locked === reading.locked &&
+          shown.stringNumber === reading.stringNumber &&
+          shown.note === reading.note &&
+          shown.octave === reading.octave
+        ) return;
         lastUiUpdateRef.current = now;
-        setNeedle(pendingInfoRef.current.cents ?? 0);
-        const next = toDisplayInfo(pendingInfoRef.current);
-        if (!sameDisplayInfo(next, shownInfoRef.current)) {
+        const next = toDisplayInfo(reading);
+        if (!sameDisplayInfo(next, shown)) {
           shownInfoRef.current = next;
           setInfo(next);
         }
@@ -261,11 +263,10 @@ export default function TunerScreen() {
       };
 
       const processPitch = (event: PitchEvent) => {
-        const now = Date.now();
+        const now = performance.now();
         const reading = engineRef.current!.process(event, now);
-        pendingInfoRef.current = reading;
         if (reading.locked && reading.stringNumber != null) noteTunedString(reading.stringNumber);
-        maybeUpdateUi(now);
+        updateDisplay(reading, now);
       };
 
       // running: the stream was started and stop() hasn't released it. A start that fails, or a
@@ -376,6 +377,7 @@ export default function TunerScreen() {
   const pinString = (stringNumber: number | null) => {
     setPinnedString(stringNumber);
     engineRef.current!.pinString(stringNumber);
+    resetDisplay();
   };
 
   const noteAnimatedStyle = useAnimatedStyle(() => ({

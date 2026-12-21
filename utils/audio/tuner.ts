@@ -28,6 +28,8 @@ export type TunerReading = {
 /** RMS below which a hop counts as silence (also the native detector's gate). */
 export const SILENCE_THRESHOLD = 0.002;
 const FADE_OUT_MS = 300; // the last reading stays up this long after the sound stops
+const DROPOUT_MS = 120;
+const ATTACK_MS = 85;
 const SWITCH_CENTS = 35; // automatic string choice: hysteresis before moving to another string
 /** IN TUNE once within this many cents for LOCK_MS... */
 export const LOCK_ENTER_CENTS = 3;
@@ -53,7 +55,10 @@ export class TunerEngine {
   private lockKey: string | null = null;
   private lockSince: number | null = null;
   private locked = false;
-  private silentSince: number | null = null;
+  private lastEvent = -Infinity;
+  private lastValid = -Infinity;
+  private noiseFloor = 0;
+  private unvoicedHops = 0;
   private lastRms = 0;
   private lastOnset = -Infinity;
   private reading: TunerReading = { locked: false };
@@ -83,14 +88,17 @@ export class TunerEngine {
         : (this.instrument.strings.find((s) => s.number === stringNumber) ?? null);
     this.target = null;
     this.clearLock();
-    // The held pitch is re-measured against the new target on the next event.
+    this.reading = { locked: false };
   }
 
   reset(): void {
     this.tracker.reset();
     this.target = null;
     this.clearLock();
-    this.silentSince = null;
+    this.lastEvent = -Infinity;
+    this.lastValid = -Infinity;
+    this.noiseFloor = 0;
+    this.unvoicedHops = 0;
     this.lastRms = 0;
     this.lastOnset = -Infinity;
     this.reading = { locked: false };
@@ -98,37 +106,47 @@ export class TunerEngine {
 
   /** Feeds one pitch event (`now` in ms) and returns the reading to show. */
   process(sample: PitchSample, now: number): TunerReading {
-    if (sample.rms > ONSET_RATIO * this.lastRms) this.lastOnset = now;
-    this.lastRms = sample.rms;
+    // Two readings separated by a suspended stream are not consecutive.
+    if (now - this.lastEvent >= DROPOUT_MS) this.tracker.update(null);
+    this.lastEvent = now;
+    const age = now - this.lastValid;
+    if (age >= FADE_OUT_MS && this.reading.hz != null) {
+      this.tracker.reset();
+      this.target = null;
+      this.reading = { locked: false };
+    }
+    if (age >= DROPOUT_MS) this.release();
 
-    if (sample.rms < SILENCE_THRESHOLD) {
-      if (this.silentSince == null) this.silentSince = now;
-      if (now - this.silentSince >= FADE_OUT_MS) {
-        this.tracker.reset();
-        this.target = null;
-        this.clearLock();
-        this.reading = { locked: false };
-      } else if (this.reading.locked || this.lockSince != null) {
-        // A new attack has to qualify for IN TUNE again.
-        this.clearLock();
-        this.reading = { ...this.reading, locked: false };
-      }
+    const gate = this.inputGate(sample, age < DROPOUT_MS);
+    const onset = sample.rms >= gate && sample.rms > ONSET_RATIO * this.lastRms;
+    this.lastRms = sample.rms;
+    if (onset) {
+      this.lastOnset = now;
+      this.release();
+      this.tracker.update(null);
+    }
+
+    const { frequency, clarity } = sample;
+    if (
+      frequency == null || frequency <= 0 || !Number.isFinite(frequency) ||
+      !(clarity >= this.instrument.minClarity && sample.rms >= gate)
+    ) {
+      this.tracker.update(null);
+      if (sample.rms < SILENCE_THRESHOLD) this.release();
+      else if (!this.locked) this.lockSince = null;
       return this.reading;
     }
-    this.silentSince = null;
 
-    const confident = sample.frequency != null && sample.clarity >= this.instrument.minClarity;
-    let frequency = sample.frequency;
-    if (
-      frequency != null &&
-      confident &&
-      this.mode === "strings" &&
-      now - this.lastOnset >= ONSET_GRACE_MS
-    ) {
-      frequency = this.foldOctave(frequency);
+    const pitch = this.mode === "strings" && now - this.lastOnset >= ONSET_GRACE_MS
+      ? this.foldOctave(frequency)
+      : frequency;
+    const bowed = this.instrument.id === "violin" || this.instrument.id === "cello";
+    const hz = this.tracker.update(pitch, bowed);
+    if (hz == null) {
+      this.release();
+      return this.reading;
     }
-    const hz = this.tracker.update(frequency, confident);
-    if (hz == null) return this.reading;
+    this.lastValid = now;
 
     let reading: TunerReading;
     let key: string;
@@ -157,9 +175,13 @@ export class TunerEngine {
       key = `note-${note.midi}`;
     }
 
-    // Only a fresh, confident detection may advance or reset the lock: a single miss (the held
-    // pitch is still shown) keeps whatever lock state was in progress instead of flickering.
-    if (confident) this.updateLock(key, reading.cents!, now);
+    // The display may lag a turning peg. Never lock on a stale smoothed value.
+    if (now - this.lastOnset < ATTACK_MS ||
+        Math.abs(centsBetween(pitch, reading.targetHz!)) > LOCK_EXIT_CENTS) {
+      this.clearLock();
+    } else {
+      this.updateLock(key, reading.cents!, now);
+    }
     reading.locked = this.locked;
     this.reading = reading;
     return reading;
@@ -212,6 +234,27 @@ export class TunerEngine {
     } else {
       this.lockSince = null;
     }
+  }
+
+  private inputGate({ frequency, rms, clarity }: PitchSample, tracking: boolean): number {
+    // Skip native window fill (up to eight hops) and short, unpitched attacks.
+    // Learn upward only from unpitched sound. Follow a quieter room faster.
+    this.unvoicedHops = frequency == null ? this.unvoicedHops + 1 : 0;
+    if (rms < this.noiseFloor) {
+      this.noiseFloor += 0.25 * (rms - this.noiseFloor);
+    } else if (this.unvoicedHops > 8) {
+      this.noiseFloor += 0.08 * (Math.min(rms, 0.02) - this.noiseFloor);
+    }
+    // A clear periodic signal can replace the background at the same level.
+    // It still needs two matching pitches and the full lock interval.
+    if (clarity >= 0.95) return SILENCE_THRESHOLD;
+    // A decaying string needs less headroom than a new detection.
+    return Math.max(SILENCE_THRESHOLD, this.noiseFloor * (tracking ? 1.1 : 1.6));
+  }
+
+  private release(): void {
+    this.clearLock();
+    if (this.reading.locked) this.reading = { ...this.reading, locked: false };
   }
 
   private clearLock(): void {

@@ -56,7 +56,7 @@ export const INSTRUMENTS: Record<InstrumentId, Instrument> = {
     id: "ukulele",
     // Re-entrant G4 C4 E4 A4
     strings: [openString(4, 67), openString(3, 60), openString(2, 64), openString(1, 69)],
-    windowSize: 4096,
+    windowSize: 2048,
     stringRange: { minFrequency: 160, maxFrequency: 620 },
     chromaticRange: { minFrequency: 160, maxFrequency: 1400 },
     minClarity: 0.7,
@@ -74,7 +74,7 @@ export const INSTRUMENTS: Record<InstrumentId, Instrument> = {
     id: "violin",
     // G3 D4 A4 E5
     strings: [openString(4, 55), openString(3, 62), openString(2, 69), openString(1, 76)],
-    windowSize: 4096,
+    windowSize: 2048,
     stringRange: { minFrequency: 145, maxFrequency: 900 },
     chromaticRange: { minFrequency: 145, maxFrequency: 2800 },
     minClarity: 0.7,
