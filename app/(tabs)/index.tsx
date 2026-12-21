@@ -6,6 +6,7 @@ import { useDeviceScale } from "@/hooks/useDeviceScale";
 import { useTunerSettings } from "@/hooks/useTunerSettings";
 import { maybeRequestStoreReview } from "@/services/appReview";
 import { INSTRUMENTS, InstrumentId } from "@/utils/audio/instruments";
+import { noteSpellings, pitchClassOf } from "@/utils/music/noteNames";
 import {
   LOCK_ENTER_CENTS,
   SILENCE_THRESHOLD,
@@ -135,6 +136,7 @@ export default function TunerScreen() {
       gaugeRadius: gaugeSize / 2 - 20 * scale,
       noteSize: 72 * scale,
       octaveSize: 32 * scale,
+      altNoteSize: 18 * scale,
       centsSize: 32 * scale,
       hzSize: 16 * scale,
       stringWidth: 44 * scale,
@@ -181,6 +183,8 @@ export default function TunerScreen() {
   const needleAngleRef = useRef(0);
 
   const [info, setInfo] = useState<Info>(EMPTY_INFO);
+  // The note as the rest of the app names it: Eb, Ab, Bb, and both names for C# / Db and F# / Gb.
+  const noteNames = info.note ? noteSpellings(pitchClassOf(info.note)) : null;
 
   const setNeedle = useCallback(
     (cents: number) => {
@@ -583,9 +587,16 @@ export default function TunerScreen() {
               { fontSize: sizes.noteSize, color: info.locked ? colors.primary : colors.text },
             ]}
           >
-            {info.note ?? "-"}
+            {noteNames?.[0] ?? "-"}
             {info.octave !== undefined && (
               <AppText style={[styles.octave, { fontSize: sizes.octaveSize }]}>{info.octave}</AppText>
+            )}
+            {/* The other name on the enharmonic boundary (C# / Db, F# / Gb), kept small so the
+                note stays clear of the instrument wheel */}
+            {noteNames?.[1] && (
+              <AppText style={[styles.altNote, { fontSize: sizes.altNoteSize, color: colors.textSecondary }]}>
+                {` / ${noteNames[1]}`}
+              </AppText>
             )}
           </AppText>
         </Animated.View>
@@ -806,6 +817,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   octave: {
+    fontWeight: "600",
+  },
+  altNote: {
     fontWeight: "600",
   },
   lockedBadge: {

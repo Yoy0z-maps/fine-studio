@@ -13,20 +13,18 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import AppText from "@/components/AppText";
 import ChordListSection from "@/components/ChordListSection";
+import ChordName from "@/components/ChordName";
 import ScaleListSection from "@/components/ScaleListSection";
-import { GameStartCard, GamePlayCard } from "@/components/chord-game";
-import { ScaleGameStartCard, ScaleGamePlayCard } from "@/components/scale-game";
+import GameEntryCard from "@/components/game/GameEntryCard";
 import { useColors } from "@/contexts/ThemeContext";
 import { useChordStorage, StoredChord } from "@/hooks/useChordStorage";
 import { useScaleStorage } from "@/hooks/useScaleStorage";
-import { useChordGame } from "@/hooks/useChordGame";
-import { useScaleGame } from "@/hooks/useScaleGame";
 import { SCALE_LIST } from "@/assets/data/scales/SCALE_FILES_MAP";
-import { getChordSearchIndex } from "@/utils/chords/chordData";
+import { searchChords } from "@/utils/chords/chordData";
+import { chordNames } from "@/utils/chords/chordNaming";
 import { ChordItem } from "@/types/chord";
+import { GameKind } from "@/types/game";
 import { ScaleItem, StoredScale } from "@/types/scale";
-
-type GameType = "chord" | "scale";
 
 export default function ChordsScreen() {
   const { t } = useTranslation("common");
@@ -34,7 +32,6 @@ export default function ChordsScreen() {
   const router = useRouter();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [gameType, setGameType] = useState<GameType>("chord");
 
   const { recentChords, favoriteChords, reload: reloadChords } = useChordStorage();
   const { recentScales, favoriteScales, reload: reloadScales } = useScaleStorage();
@@ -47,26 +44,9 @@ export default function ChordsScreen() {
     }, [reloadChords, reloadScales])
   );
 
-  const chordGame = useChordGame();
-  const scaleGame = useScaleGame();
-
-  const isGameActive = gameType === "chord" ? chordGame.isGameActive : scaleGame.isGameActive;
-
-  // 검색 결과 - 코드 파일을 로드하지 않고 이름 인덱스에서만 찾는다
-  const searchResults = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return [];
-
-    const results: ChordItem[] = [];
-    for (const { root, suffix, displayName, searchName } of getChordSearchIndex()) {
-      // 검색어가 코드 이름에 포함되어 있는지 확인
-      if (searchName.includes(query)) {
-        results.push({ root, suffix, displayName });
-        if (results.length === 20) break; // 최대 20개
-      }
-    }
-    return results;
-  }, [searchQuery]);
+  // 검색 결과 - 코드 파일을 로드하지 않고 이름 인덱스에서 찾아 가까운 것부터 보여준다
+  // (Gb7과 F#7, Cmaj7과 CM7처럼 다른 표기로도 찾는다)
+  const searchResults = useMemo(() => searchChords(searchQuery, 20), [searchQuery]);
 
   const handleChordSelect = (chord: StoredChord | ChordItem) => {
     Keyboard.dismiss();
@@ -90,18 +70,9 @@ export default function ChordsScreen() {
     });
   };
 
-  const handleEndGame = () => {
-    if (gameType === "chord") {
-      chordGame.endGame();
-    } else {
-      scaleGame.endGame();
-    }
-  };
-
-  const handleGameTypeChange = (type: GameType) => {
-    // 게임 중에는 타입 변경 불가
-    if (isGameActive) return;
-    setGameType(type);
+  const openGame = (type: GameKind) => {
+    Keyboard.dismiss();
+    router.push({ pathname: "/game", params: { type } });
   };
 
   return (
@@ -156,9 +127,10 @@ export default function ChordsScreen() {
                     ]}
                     onPress={() => handleChordSelect(chord)}
                   >
-                    <AppText style={[styles.chordText, { color: colors.text }]}>
-                      {chord.displayName}
-                    </AppText>
+                    <ChordName
+                      names={chordNames(chord.root, chord.suffix)}
+                      style={[styles.chordText, { color: colors.text }]}
+                    />
                   </Pressable>
                 ))}
               </ScrollView>
@@ -183,6 +155,27 @@ export default function ChordsScreen() {
             )}
           </View>
         )}
+
+        {/* 게임 - 별도 화면에서 진행 */}
+        <View style={styles.section}>
+          <AppText style={[styles.sectionTitle, { color: colors.text }]}>
+            {t("game.title")}
+          </AppText>
+          <View style={styles.gameCards}>
+            <GameEntryCard
+              kind="chord"
+              title={t("game.chordGame")}
+              description={t("game.chordGameDesc")}
+              onPress={() => openGame("chord")}
+            />
+            <GameEntryCard
+              kind="scale"
+              title={t("game.scaleGame")}
+              description={t("game.scaleGameDesc")}
+              onPress={() => openGame("scale")}
+            />
+          </View>
+        </View>
 
         {/* 코드 즐겨찾기 */}
         <ChordListSection
@@ -243,126 +236,6 @@ export default function ChordsScreen() {
           emptyHint={t("scales.recentHint")}
           onScaleSelect={handleScaleSelect}
         />
-
-        {/* 게임 */}
-        <View style={styles.section}>
-          <View style={styles.gameHeader}>
-            <AppText style={[styles.sectionTitle, { color: colors.text }]}>
-              {t("game.title")}
-            </AppText>
-            {isGameActive && (
-              <Pressable onPress={handleEndGame}>
-                <AppText style={[styles.closeBtn, { color: colors.primary }]}>
-                  {t("game.close")}
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-
-          {/* 게임 타입 선택 (Chord / Scale) */}
-          {!isGameActive && (
-            <View style={styles.gameTypeRow}>
-              <Pressable
-                style={[
-                  styles.gameTypeBtn,
-                  {
-                    backgroundColor:
-                      gameType === "chord" ? colors.primary : colors.surface,
-                  },
-                ]}
-                onPress={() => handleGameTypeChange("chord")}
-              >
-                <AppText
-                  style={[
-                    styles.gameTypeBtnText,
-                    { color: gameType === "chord" ? "#fff" : colors.text },
-                  ]}
-                >
-                  {t("chords.title")}
-                </AppText>
-              </Pressable>
-              <Pressable
-                style={[
-                  styles.gameTypeBtn,
-                  {
-                    backgroundColor:
-                      gameType === "scale" ? colors.primary : colors.surface,
-                  },
-                ]}
-                onPress={() => handleGameTypeChange("scale")}
-              >
-                <AppText
-                  style={[
-                    styles.gameTypeBtnText,
-                    { color: gameType === "scale" ? "#fff" : colors.text },
-                  ]}
-                >
-                  {t("scales.title")}
-                </AppText>
-              </Pressable>
-            </View>
-          )}
-
-          {/* Chord Game */}
-          {gameType === "chord" && (
-            <>
-              {!chordGame.isGameActive ? (
-                <GameStartCard
-                  gameMode={chordGame.gameMode}
-                  difficulty={chordGame.difficulty}
-                  onModeChange={chordGame.setGameMode}
-                  onDifficultyChange={chordGame.setDifficulty}
-                  onStart={chordGame.startGame}
-                />
-              ) : chordGame.question ? (
-                <GamePlayCard
-                  gameMode={chordGame.gameMode}
-                  difficulty={chordGame.difficulty}
-                  question={chordGame.question}
-                  score={chordGame.score}
-                  totalQuestions={chordGame.totalQuestions}
-                  feedback={chordGame.feedback}
-                  userFrets={chordGame.userFrets}
-                  showAnswer={chordGame.showAnswer}
-                  feedbackOpacity={chordGame.feedbackOpacity}
-                  onIdentifyAnswer={chordGame.handleIdentifyAnswer}
-                  onFretTouch={chordGame.handleFretTouch}
-                  onCheckAnswer={chordGame.checkPlayAnswer}
-                />
-              ) : null}
-            </>
-          )}
-
-          {/* Scale Game */}
-          {gameType === "scale" && (
-            <>
-              {!scaleGame.isGameActive ? (
-                <ScaleGameStartCard
-                  gameMode={scaleGame.gameMode}
-                  difficulty={scaleGame.difficulty}
-                  onModeChange={scaleGame.setGameMode}
-                  onDifficultyChange={scaleGame.setDifficulty}
-                  onStart={scaleGame.startGame}
-                />
-              ) : scaleGame.question ? (
-                <ScaleGamePlayCard
-                  gameMode={scaleGame.gameMode}
-                  difficulty={scaleGame.difficulty}
-                  question={scaleGame.question}
-                  score={scaleGame.score}
-                  totalQuestions={scaleGame.totalQuestions}
-                  feedback={scaleGame.feedback}
-                  userNotes={scaleGame.userNotes}
-                  showAnswer={scaleGame.showAnswer}
-                  feedbackOpacity={scaleGame.feedbackOpacity}
-                  onIdentifyAnswer={scaleGame.handleIdentifyAnswer}
-                  onNoteTap={scaleGame.handleNoteTap}
-                  onCheckAnswer={scaleGame.checkPlayAnswer}
-                />
-              ) : null}
-            </>
-          )}
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -439,29 +312,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
   },
-  gameHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  closeBtn: {
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  gameTypeRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
-  },
-  gameTypeBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: "center",
-  },
-  gameTypeBtnText: {
-    fontSize: 15,
-    fontWeight: "600",
+  gameCards: {
+    gap: 10,
   },
 });

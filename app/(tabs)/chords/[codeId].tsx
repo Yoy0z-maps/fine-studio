@@ -1,9 +1,12 @@
 import AppText from "@/components/AppText";
+import ChordName from "@/components/ChordName";
 import GuitarFretboard from "@/components/GuitarFretboard";
 import { useColors } from "@/contexts/ThemeContext";
 import { useChordStorage } from "@/hooks/useChordStorage";
 import { FINGER_COLORS } from "@/types/chord";
 import { chordDisplayName, loadChord } from "@/utils/chords/chordData";
+import { chordNames } from "@/utils/chords/chordNaming";
+import { chordFormula, chordToneNames } from "@/utils/chords/chordTheory";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,8 +29,13 @@ export default function CodeDetailScreen() {
   const positions = chordData?.positions || [];
   const currentPosition = positions[positionIndex];
 
-  // 실제 표시용 코드 이름 (JSON의 key + suffix와 같은 값)
+  // 표시용 코드 이름 (CM7, Bb7, F#7 / Gb7 ...)
   const displayName = chordDisplayName(root, suffix);
+  const names = chordNames(root, suffix);
+  // 구성음은 첫 번째 표기의 루트로 적는다 (Ab7 -> Ab C Eb Gb)
+  const toneRoot = /^[A-G][#b]?/.exec(names[0])?.[0] ?? root;
+  const tones = chordToneNames(toneRoot, suffix);
+  const toneSymbols = (chordFormula(suffix) ?? []).map((tone) => tone.symbol);
 
   const currentChord = { root, suffix, displayName };
   const isCurrentFavorite = isFavorite(currentChord);
@@ -79,9 +87,12 @@ export default function CodeDetailScreen() {
         {/* 코드 이름 + 즐겨찾기 */}
         <View style={styles.header}>
           <View style={styles.titleRow}>
-            <AppText style={[styles.chordName, { color: colors.text }]}>
-              {displayName}
-            </AppText>
+            <ChordName
+              names={names}
+              style={[styles.chordName, { color: colors.text }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            />
             <Pressable
               style={styles.favoriteButton}
               onPress={handleToggleFavorite}
@@ -147,6 +158,29 @@ export default function CodeDetailScreen() {
         <View
           style={[styles.infoContainer, { backgroundColor: colors.surface }]}
         >
+          {tones.length > 0 && (
+            <View style={styles.infoRow}>
+              <AppText
+                style={[styles.infoLabel, { color: colors.textSecondary }]}
+              >
+                {t("chords.chordTones")}:
+              </AppText>
+              <View style={styles.tones}>
+                {tones.map((tone, i) => (
+                  <View key={`${tone}-${i}`} style={styles.tone}>
+                    <AppText style={[styles.infoValue, { color: colors.text }]}>
+                      {tone}
+                    </AppText>
+                    <AppText
+                      style={[styles.toneDegree, { color: colors.textSecondary }]}
+                    >
+                      {toneSymbols[i]}
+                    </AppText>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
           <View style={styles.infoRow}>
             <AppText
               style={[styles.infoLabel, { color: colors.textSecondary }]}
@@ -254,10 +288,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    maxWidth: "100%",
   },
   chordName: {
     fontSize: 36,
     fontWeight: "700",
+    flexShrink: 1,
   },
   favoriteButton: {
     padding: 8,
@@ -307,6 +343,19 @@ const styles = StyleSheet.create({
   infoValue: {
     fontSize: 14,
     fontWeight: "500",
+  },
+  tones: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  tone: {
+    alignItems: "center",
+  },
+  toneDegree: {
+    fontSize: 11,
+    marginTop: 2,
   },
   legend: {
     flexDirection: "row",

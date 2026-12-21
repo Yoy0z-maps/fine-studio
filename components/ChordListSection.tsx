@@ -1,8 +1,10 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import AppText from "@/components/AppText";
+import ChordName from "@/components/ChordName";
 import { useColors } from "@/contexts/ThemeContext";
 import { StoredChord } from "@/types/chord";
+import { chordNames } from "@/utils/chords/chordNaming";
 
 interface ChordListSectionProps {
   title: string;
@@ -40,9 +42,12 @@ export default function ChordListSection({
               ]}
               onPress={() => onChordSelect(chord)}
             >
-              <AppText style={[styles.chordText, { color: colors.text }]}>
-                {chord.displayName}
-              </AppText>
+              {/* Named from root + suffix, not the stored displayName, so chords saved
+                  before the M7 / flat spellings show the current names too. */}
+              <ChordName
+                names={chordNames(chord.root, chord.suffix)}
+                style={[styles.chordText, { color: colors.text }]}
+              />
             </Pressable>
           ))}
         </ScrollView>

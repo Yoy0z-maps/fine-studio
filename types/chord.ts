@@ -39,32 +39,6 @@ export interface StoredChord {
   displayName: string;
 }
 
-// 게임 모드
-export type GameMode = "identify" | "play";
-
-// 난이도 (1-5)
-export type Difficulty = 1 | 2 | 3 | 4 | 5;
-
-// 게임 문제
-export interface GameQuestion {
-  chordName: string;
-  root: string;
-  suffix: string;
-  position: ChordPosition;
-  allPositions: ChordPosition[];
-  options: string[];
-}
-
-// 난이도 설정
-export interface DifficultyConfig {
-  chords: string[];
-  roots: string[];
-  maxFret: number;
-}
-
-// 게임 피드백
-export type GameFeedback = "correct" | "wrong" | null;
-
 // 손가락 색상
 export const FINGER_COLORS: Record<number, string> = {
   1: "#FF5722", // 검지 - 주황

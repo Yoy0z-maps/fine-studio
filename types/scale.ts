@@ -40,29 +40,6 @@ export interface StoredScale {
   name: string;
 }
 
-// 게임 모드
-export type ScaleGameMode = "identify" | "play";
-
-// 난이도 (1-5)
-export type ScaleDifficulty = 1 | 2 | 3 | 4 | 5;
-
-// 게임 문제
-export interface ScaleGameQuestion {
-  scaleId: string;
-  scaleName: string;
-  patternKey: string;
-  pattern: ScalePattern;
-  options: string[];
-}
-
-// 난이도 설정
-export interface ScaleDifficultyConfig {
-  scales: string[];
-}
-
-// 게임 피드백
-export type ScaleGameFeedback = "correct" | "wrong" | null;
-
 // 루트 노트 색상
 export const ROOT_COLOR = "#E53935"; // 빨간색
 

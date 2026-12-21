@@ -12,10 +12,9 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
 import AppText from "@/components/AppText";
 import ScaleListSection from "@/components/ScaleListSection";
-import { ScaleGameStartCard, ScaleGamePlayCard } from "@/components/scale-game";
+import GameEntryCard from "@/components/game/GameEntryCard";
 import { useColors } from "@/contexts/ThemeContext";
 import { useScaleStorage } from "@/hooks/useScaleStorage";
-import { useScaleGame } from "@/hooks/useScaleGame";
 import { SCALE_LIST } from "@/assets/data/scales/SCALE_FILES_MAP";
 import { ScaleItem, StoredScale } from "@/types/scale";
 
@@ -32,8 +31,6 @@ export default function ScalesScreen() {
     }, [reload])
   );
 
-  const game = useScaleGame();
-
   const handleScaleSelect = (scale: StoredScale | ScaleItem) => {
     Keyboard.dismiss();
     router.push({
@@ -42,10 +39,6 @@ export default function ScalesScreen() {
         scaleId: scale.id,
       },
     });
-  };
-
-  const handleEndGame = () => {
-    game.endGame();
   };
 
   return (
@@ -101,45 +94,17 @@ export default function ScalesScreen() {
           onScaleSelect={handleScaleSelect}
         />
 
-        {/* 스케일 게임 */}
+        {/* 스케일 게임 - 별도 화면에서 진행 */}
         <View style={styles.section}>
-          <View style={styles.gameHeader}>
-            <AppText style={[styles.sectionTitle, { color: colors.text }]}>
-              {t("scaleGame.title")}
-            </AppText>
-            {game.isGameActive && (
-              <Pressable onPress={handleEndGame}>
-                <AppText style={[styles.closeBtn, { color: colors.primary }]}>
-                  {t("game.close")}
-                </AppText>
-              </Pressable>
-            )}
-          </View>
-
-          {!game.isGameActive ? (
-            <ScaleGameStartCard
-              gameMode={game.gameMode}
-              difficulty={game.difficulty}
-              onModeChange={game.setGameMode}
-              onDifficultyChange={game.setDifficulty}
-              onStart={game.startGame}
-            />
-          ) : game.question ? (
-            <ScaleGamePlayCard
-              gameMode={game.gameMode}
-              difficulty={game.difficulty}
-              question={game.question}
-              score={game.score}
-              totalQuestions={game.totalQuestions}
-              feedback={game.feedback}
-              userNotes={game.userNotes}
-              showAnswer={game.showAnswer}
-              feedbackOpacity={game.feedbackOpacity}
-              onIdentifyAnswer={game.handleIdentifyAnswer}
-              onNoteTap={game.handleNoteTap}
-              onCheckAnswer={game.checkPlayAnswer}
-            />
-          ) : null}
+          <AppText style={[styles.sectionTitle, { color: colors.text }]}>
+            {t("scaleGame.title")}
+          </AppText>
+          <GameEntryCard
+            kind="scale"
+            title={t("game.scaleGame")}
+            description={t("game.scaleGameDesc")}
+            onPress={() => router.push({ pathname: "/game", params: { type: "scale" } })}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -180,15 +145,5 @@ const styles = StyleSheet.create({
   scaleText: {
     fontSize: 14,
     fontWeight: "500",
-  },
-  gameHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  closeBtn: {
-    fontSize: 14,
-    fontWeight: "600",
   },
 });
