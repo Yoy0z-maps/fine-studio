@@ -129,7 +129,7 @@ describe("signal quality and lock timing", () => {
 
   it("requires adjacent candidates and never confirms the old string during a jump", () => {
     const { engine, clock } = setup();
-    feed(engine, clock, 110, 23, steady);
+    feed(engine, clock, 110, 19, steady); // one hop short of IN TUNE
     expect(feed(engine, clock, 146.83, 1, steady).locked).toBe(false);
     feed(engine, clock, null, 2, steady);
     expect(feed(engine, clock, 146.83, 1, steady).note).toBe("A");
@@ -146,7 +146,7 @@ describe("signal quality and lock timing", () => {
   it("requalifies after a new attack, beyond the initial transient", () => {
     const { engine, clock } = setup();
     feed(engine, clock, 110, 30, steady);
-    expect(feed(engine, clock, 110, 21, { rms: 0.1, decay: 1 }).locked).toBe(false);
+    expect(feed(engine, clock, 110, 17, { rms: 0.1, decay: 1 }).locked).toBe(false);
     expect(feed(engine, clock, 110, 5, { rms: 0.1, decay: 1 }).locked).toBe(true);
   });
 

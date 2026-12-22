@@ -32,8 +32,8 @@ const DROPOUT_MS = 120;
 const ATTACK_MS = 85;
 const SWITCH_CENTS = 35; // automatic string choice: hysteresis before moving to another string
 /** IN TUNE once within this many cents for LOCK_MS... */
-export const LOCK_ENTER_CENTS = 3;
-const LOCK_MS = 400;
+export const LOCK_ENTER_CENTS = 4;
+const LOCK_MS = 300;
 /** ...and it stays IN TUNE until the pitch strays further than this. */
 export const LOCK_EXIT_CENTS = 6;
 /** A hop this much louder than the one before is a new pluck (expo-pcm-stream uses the same). */

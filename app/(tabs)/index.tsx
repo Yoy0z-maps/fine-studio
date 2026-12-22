@@ -1,4 +1,5 @@
 import AppText from "@/components/AppText";
+import InTuneGlow from "@/components/tuner/InTuneGlow";
 import InstrumentRoller, { ROLLER_HEIGHT, ROLLER_WIDTH } from "@/components/tuner/InstrumentRoller";
 import { useColors } from "@/contexts/ThemeContext";
 import { useMicrophonePermission } from "@/hooks/useMicrophonePermission";
@@ -165,6 +166,7 @@ export default function TunerScreen() {
   // Animation values
   const needleRotation = useSharedValue(0);
   const noteScale = useSharedValue(1);
+  const badgeScale = useSharedValue(1);
 
   // ===== Detection state =====
   const engineRef = useRef<TunerEngine | null>(null);
@@ -223,10 +225,12 @@ export default function TunerScreen() {
   useEffect(() => {
     if (info.locked) {
       noteScale.value = withSpring(1.1, { damping: 10 });
+      badgeScale.value = 0.6;
+      badgeScale.value = withSpring(1, { damping: 18, stiffness: 260, mass: 1 });
     } else {
       noteScale.value = withSpring(1, { damping: 10 });
     }
-  }, [info.locked, noteScale]);
+  }, [info.locked, noteScale, badgeScale]);
 
   useFocusEffect(
     useCallback(() => {
@@ -388,9 +392,18 @@ export default function TunerScreen() {
     transform: [{ scale: noteScale.value }],
   }));
 
+  const badgeAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: badgeScale.value }],
+  }));
+
   const needleAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ rotate: `${needleRotation.value}deg` }],
   }));
+
+  const gaugeArcPath = useMemo(
+    () => createArcPath(sizes.gaugeSize, -90, 90, sizes.gaugeRadius),
+    [sizes]
+  );
 
   // Static part of the gauge, so pitch updates only re-render what actually changes.
   const gaugeBackground = useMemo(
@@ -398,7 +411,7 @@ export default function TunerScreen() {
       <>
         {/* Background arc */}
         <Path
-          d={createArcPath(sizes.gaugeSize, -90, 90, sizes.gaugeRadius)}
+          d={gaugeArcPath}
           stroke={colors.surface}
           strokeWidth={8 * scale}
           fill="none"
@@ -445,7 +458,7 @@ export default function TunerScreen() {
         })}
       </>
     ),
-    [sizes, scale, colors.surface, colors.primary, colors.textSecondary]
+    [sizes, gaugeArcPath, scale, colors.surface, colors.primary, colors.textSecondary]
   );
 
   const gaugeColor = info.locked ? colors.primary : "#fff";
@@ -564,6 +577,15 @@ export default function TunerScreen() {
           )}
         </Svg>
 
+        <InTuneGlow
+          locked={info.locked}
+          size={sizes.gaugeSize}
+          radius={sizes.gaugeRadius}
+          arcPath={gaugeArcPath}
+          scale={scale}
+          color={colors.primary}
+        />
+
         {/* Needle */}
         <Animated.View
           style={[
@@ -602,7 +624,7 @@ export default function TunerScreen() {
         </Animated.View>
 
         {/* Always laid out, so locking doesn't shift everything below it */}
-        <View
+        <Animated.View
           accessibilityElementsHidden={!info.locked}
           importantForAccessibility={info.locked ? "auto" : "no-hide-descendants"}
           style={[
@@ -613,10 +635,11 @@ export default function TunerScreen() {
               paddingHorizontal: 16 * scale,
               paddingVertical: 6 * scale,
             },
+            badgeAnimatedStyle,
           ]}
         >
           <AppText style={[styles.lockedText, { fontSize: 12 * scale }]}>IN TUNE</AppText>
-        </View>
+        </Animated.View>
       </View>
         <View style={[styles.rollerSlot, { left: rollerLeft, top: rollerTop }]}>
           <InstrumentRoller value={settings.instrument} onChange={selectInstrument} scale={scale} />
