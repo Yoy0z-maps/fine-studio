@@ -2,7 +2,7 @@
   "expo": {
     "name": "fine-studio",
     "slug": "fine-studio",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -19,7 +19,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "11",
+      "buildNumber": "12",
       "usesAppleSignIn": true,
       "infoPlist": {
         "CFBundleLocalizations": ["en", "ko", "ja", "zh", "es", "fr"],
@@ -32,7 +32,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE"
       },
-      "versionCode": 16,
+      "versionCode": 17,
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": ["RECORD_AUDIO"],
